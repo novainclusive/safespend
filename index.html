@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeSpend</title>
+<meta name="description" content="SafeSpend shows how much you can safely spend when your income is irregular. Free, offline, and your data never leaves your phone.">
+<meta name="theme-color" content="#17202A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<style>
+:root{
+  --paper:#F4EFE6; --card:#FFFDF8; --ink:#17202A; --muted:#4A5560; --accent:#C2410C;
+  --good:#1B6B3A; --bad:#B42318; --line:#17202A;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.0625rem/1.5 var(--sans)}
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:36rem;margin:0 auto;padding:0 1rem}
+header.top{background:var(--ink);color:var(--paper);border-bottom:6px solid var(--accent)}
+header.top .wrap{padding-top:.9rem;padding-bottom:.9rem}
+h1{margin:0;font:700 1.6rem/1.1 var(--serif);letter-spacing:.01em}
+.privacy{margin:.25rem 0 0;font-size:.95rem;color:#F4EFE6}
+nav.main{background:var(--paper);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+nav.main ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.main a{display:flex;align-items:center;justify-content:center;min-height:3rem;padding:.25rem .1rem;text-align:center;text-decoration:none;font-size:.9rem;font-weight:600;border-right:1px solid rgba(23,32,42,.25)}
+nav.main li:last-child a{border-right:0}
+nav.main a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+main{padding-top:1.25rem;padding-bottom:3rem}
+h2{margin:0 0 1rem;font:700 1.55rem/1.2 var(--serif)}
+h2:focus{outline:none}
+h3{margin:1.5rem 0 .5rem;font:700 1.15rem/1.3 var(--serif)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:.6rem;box-shadow:5px 5px 0 var(--ink);padding:1rem;margin:0 0 1.5rem}
+.card>:first-child{margin-top:0}.card>:last-child{margin-bottom:0}
+.hero{text-align:left}
+.big{margin:.1rem 0 .25rem;font:700 clamp(2.6rem,13vw,3.8rem)/1.05 var(--serif);word-break:break-word}
+.big.neg{color:var(--bad)}.big.pos{color:var(--good)}
+.note{margin:.25rem 0;color:var(--muted);font-size:.95rem}
+dl.sum{margin:1rem 0 0;display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;border-top:2px dashed var(--ink);padding-top:.75rem}
+dl.sum dt{font-weight:600}dl.sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:1.1rem;border:2px solid var(--line);border-radius:.6rem;background:#fff;overflow:hidden;margin:.5rem 0}
+.bar>span{display:block;height:100%;background:var(--accent);width:0}
+label{display:block;font-weight:600;margin:.9rem 0 .25rem}
+.hint{margin:.1rem 0 .25rem;color:var(--muted);font-size:.9rem}
+input[type=text],input[type=date],input[type=number]{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
+input[type=file]{width:100%;padding:.5rem 0;font:inherit}
+input[aria-invalid="true"]{border-color:var(--bad);border-width:3px}
+.err{margin:.25rem 0 0;color:var(--bad);font-weight:600}
+input[type=checkbox]{width:1.6rem;height:1.6rem;accent-color:var(--ink);flex:none;margin:0}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.55rem 1.1rem;font:700 1rem var(--sans);color:var(--paper);background:var(--ink);border:2px solid var(--ink);border-radius:.4rem;cursor:pointer;text-decoration:none}
+button.alt{background:var(--card);color:var(--ink)}
+button.danger{background:var(--card);color:var(--bad);border-color:var(--bad)}
+button.primary{background:var(--accent);border-color:var(--ink);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+fieldset{margin:1rem 0 0;padding:.75rem;border:2px solid var(--line);border-radius:.4rem}
+legend{padding:0 .4rem;font-weight:700}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list>li{background:var(--card);border:2px solid var(--line);border-radius:.5rem;padding:.75rem;margin:0 0 .75rem}
+.item-top{display:flex;justify-content:space-between;gap:.75rem;align-items:baseline}
+.item-name{font-weight:700;overflow-wrap:anywhere}
+.amt{font:700 1.15rem var(--serif);white-space:nowrap}
+.meta{margin:.15rem 0 0;color:var(--muted);font-size:.9rem}
+.split{margin:.4rem 0 0;font-size:.92rem;display:flex;flex-wrap:wrap;gap:.25rem .9rem}
+.paidrow{display:flex;gap:.7rem;align-items:center;margin-top:.5rem}
+.paidrow label{margin:0;font-weight:600}
+.empty{margin:0;color:var(--muted)}
+.banner{background:#FFF1D6;border:2px solid var(--accent);border-radius:.4rem;padding:.6rem .8rem;margin:0 0 1rem}
+[hidden]{display:none!important}
+footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:no-preference){.bar>span{transition:width .4s ease}}
+@media (forced-colors:active){.bar>span{background:Highlight}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>SafeSpend</h1>
+    <p class="privacy">Your data never leaves this phone.</p>
+  </div>
+</header>
+<nav class="main">
+  <div class="wrap" style="padding:0">
+    <ul>
+      <li><a href="#home" data-view="home">Home</a></li>
+      <li><a href="#income" data-view="income">Income</a></li>
+      <li><a href="#spending" data-view="spending">Spending</a></li>
+      <li><a href="#mustpay" data-view="mustpay">Must-pay</a></li>
+      <li><a href="#settings" data-view="settings">Settings</a></li>
+    </ul>
+  </div>
+</nav>
+<main class="wrap" id="main">
+  <p class="banner" id="storage-warning" hidden>This browser is blocking storage, so your entries will be lost when you close the page. Check that private browsing is off.</p>
+
+  <section id="view-home" data-title="Home" hidden>
+    <h2 tabindex="-1">Safe to spend</h2>
+    <div class="card hero">
+      <p class="big" id="safe" aria-live="polite" aria-atomic="true">₹0</p>
+      <p class="note" id="safe-note"></p>
+      <dl class="sum">
+        <dt>Income logged</dt><dd id="s-income">₹0</dd>
+        <dt>Spent so far</dt><dd id="s-spent">₹0</dd>
+        <dt>Must-pays still unpaid</dt><dd id="s-unpaid">₹0</dd>
+      </dl>
+      <p class="note">Safe to spend is income logged, minus what you have spent, minus must-pays not yet paid this month.</p>
+    </div>
+    <h3>Emergency buffer</h3>
+    <div class="card">
+      <p id="buffer-text" style="margin:0"></p>
+      <div class="bar" id="buffer-bar" hidden><span id="buffer-fill"></span></div>
+      <p class="note" id="buffer-note"></p>
+    </div>
+    <p id="home-start" hidden><a class="btn primary" href="#income">Add your first income</a></p>
+  </section>
+
+  <section id="view-income" data-title="Income" hidden>
+    <h2 tabindex="-1">Income</h2>
+    <form id="form-income" class="card" novalidate>
+      <h3 style="margin-top:0">Add income</h3>
+      <label for="inc-amount">Amount in rupees (required)</label>
+      <input id="inc-amount" type="text" inputmode="decimal" autocomplete="off">
+      <label for="inc-label">Label (optional)</label>
+      <input id="inc-label" type="text" autocomplete="off" maxlength="80">
+      <label for="inc-date">Date (required)</label>
+      <input id="inc-date" type="date">
+      <p class="hint" id="inc-split-hint"></p>
+      <div class="row"><button type="submit" class="primary">Add income</button></div>
+    </form>
+    <h3 id="inc-list-h" tabindex="-1">Logged income</h3>
+    <ul class="list" id="inc-list"></ul>
+    <p class="empty" id="inc-empty">No income logged yet.</p>
+  </section>
+
+  <section id="view-spending" data-title="Spending" hidden>
+    <h2 tabindex="-1">Spending</h2>
+    <form id="form-expense" class="card" novalidate>
+      <h3 style="margin-top:0">Add spending</h3>
+      <label for="exp-amount">Amount in rupees (required)</label>
+      <input id="exp-amount" type="text" inputmode="decimal" autocomplete="off">
+      <label for="exp-label">Label (optional)</label>
+      <input id="exp-label" type="text" autocomplete="off" maxlength="80">
+      <label for="exp-date">Date (required)</label>
+      <input id="exp-date" type="date">
+      <div class="row"><button type="submit" class="primary">Add spending</button></div>
+    </form>
+    <h3 id="exp-list-h" tabindex="-1">Logged spending</h3>
+    <ul class="list" id="exp-list"></ul>
+    <p class="empty" id="exp-empty">No spending logged yet.</p>
+  </section>
+
+  <section id="view-mustpay" data-title="Must-pay" hidden>
+    <h2 tabindex="-1">Must-pay</h2>
+    <p class="note" id="mp-month"></p>
+    <form id="form-mustpay" class="card" novalidate>
+      <h3 style="margin-top:0">Add a must-pay</h3>
+      <label for="mp-name">Name (required)</label>
+      <input id="mp-name" type="text" autocomplete="off" maxlength="80">
+      <p class="hint" id="mp-name-hint">Rent, EMI, SIP and other costs you cannot skip.</p>
+      <label for="mp-amount">Amount each month in rupees (required)</label>
+      <input id="mp-amount" type="text" inputmode="decimal" autocomplete="off">
+      <div class="row"><button type="submit" class="primary">Add must-pay</button></div>
+    </form>
+    <h3 id="mp-list-h" tabindex="-1">Your must-pays</h3>
+    <p class="note" id="mp-total"></p>
+    <ul class="list" id="mp-list"></ul>
+    <p class="empty" id="mp-empty">No must-pays yet.</p>
+  </section>
+
+  <section id="view-settings" data-title="Settings" hidden>
+    <h2 tabindex="-1">Settings</h2>
+    <form id="form-settings" class="card" novalidate>
+      <h3 style="margin-top:0">Emergency buffer</h3>
+      <label for="set-months">Months of essential expenses (required)</label>
+      <input id="set-months" type="text" inputmode="numeric" autocomplete="off">
+      <p class="hint">Essential expenses are your must-pays. The default is 3 months.</p>
+      <h3>Income split</h3>
+      <p class="hint" id="split-hint">Each new income is divided by these percentages. They must add up to 100. Earlier entries keep the split they had.</p>
+      <label for="set-needs">Needs percent (required)</label>
+      <input id="set-needs" type="text" inputmode="numeric" autocomplete="off" aria-describedby="split-hint">
+      <label for="set-flex">Flexible percent (required)</label>
+      <input id="set-flex" type="text" inputmode="numeric" autocomplete="off">
+      <label for="set-savings">Savings percent (required)</label>
+      <input id="set-savings" type="text" inputmode="numeric" autocomplete="off">
+      <div class="row"><button type="submit" class="primary">Save settings</button></div>
+    </form>
+
+    <h3>Backup</h3>
+    <div class="card">
+      <p style="margin-top:0">Download everything as a file you can keep.</p>
+      <div class="row" style="margin-top:.5rem"><button type="button" id="btn-export">Download backup</button></div>
+    </div>
+    <h3 id="restore-h" tabindex="-1">Restore from backup</h3>
+    <div class="card">
+      <label for="restore-file" style="margin-top:0">Choose a backup file</label>
+      <input id="restore-file" type="file" accept=".json,application/json">
+      <div id="restore-confirm" hidden>
+        <p id="restore-confirm-text" tabindex="-1"></p>
+        <div class="row">
+          <button type="button" id="btn-restore-yes" class="danger">Replace my data</button>
+          <button type="button" id="btn-restore-no" class="alt">Cancel</button>
+        </div>
+      </div>
+      <p id="restore-result" tabindex="-1" hidden></p>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">SafeSpend version 1. Made by Nova Inclusive.</div></footer>
+<div id="status" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'safespend.v1';
+  var VIEWS = ['home', 'income', 'spending', 'mustpay', 'settings'];
+  var storageOk = true;
+  var pendingDelete = null;
+  var pendingRestore = null;
+
+  /* ---------- data ---------- */
+  function defaults() {
+    return { app: 'SafeSpend', v: 1, settings: { bufferMonths: 3, split: { needs: 50, flex: 30, savings: 20 } }, income: [], expenses: [], mustPays: [] };
+  }
+  function isNum(n) { return typeof n === 'number' && isFinite(n); }
+  function isDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+  function str(s, max) { return String(s == null ? '' : s).slice(0, max || 80); }
+  function id() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  function normalize(d) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.income) || !Array.isArray(d.expenses) || !Array.isArray(d.mustPays)) return null;
+    var out = defaults();
+    var s = d.settings || {};
+    var m = s.bufferMonths;
+    if (isNum(m) && m >= 1 && m <= 60) out.settings.bufferMonths = Math.round(m);
+    var sp = s.split;
+    if (sp && isNum(sp.needs) && isNum(sp.flex) && isNum(sp.savings) && sp.needs >= 0 && sp.flex >= 0 && sp.savings >= 0 && Math.round(sp.needs + sp.flex + sp.savings) === 100) {
+      out.settings.split = { needs: Math.round(sp.needs), flex: Math.round(sp.flex), savings: Math.round(sp.savings) };
+    }
+    d.income.forEach(function (e) {
+      if (!e || !isNum(e.amount) || e.amount <= 0 || !isDate(e.date)) return;
+      var split = e.split && isNum(e.split.needs) && isNum(e.split.flex) && isNum(e.split.savings) ? { needs: round2(e.split.needs), flex: round2(e.split.flex), savings: round2(e.split.savings) } : makeSplit(e.amount, out.settings.split);
+      out.income.push({ id: str(e.id, 30) || id(), amount: round2(e.amount), label: str(e.label), date: e.date, split: split });
+    });
+    d.expenses.forEach(function (e) {
+      if (!e || !isNum(e.amount) || e.amount <= 0 || !isDate(e.date)) return;
+      out.expenses.push({ id: str(e.id, 30) || id(), amount: round2(e.amount), label: str(e.label), date: e.date });
+    });
+    d.mustPays.forEach(function (e) {
+      if (!e || !isNum(e.amount) || e.amount <= 0 || !str(e.name).trim()) return;
+      var paid = {};
+      if (e.paid && typeof e.paid === 'object') {
+        Object.keys(e.paid).forEach(function (k) { if (/^\d{4}-\d{2}$/.test(k) && isNum(e.paid[k]) && e.paid[k] > 0) paid[k] = round2(e.paid[k]); });
+      }
+      out.mustPays.push({ id: str(e.id, 30) || id(), name: str(e.name).trim(), amount: round2(e.amount), paid: paid });
+    });
+    return out;
+  }
+
+  var state = load();
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return defaults();
+      return normalize(JSON.parse(raw)) || defaults();
+    } catch (e) {
+      if (e && e.name !== 'SyntaxError') storageOk = false;
+      return defaults();
+    }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; }
+    catch (e) { storageOk = false; }
+    document.getElementById('storage-warning').hidden = storageOk;
+  }
+
+  /* ---------- helpers ---------- */
+  var nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+  function rs(n) { var neg = n < -0.004; return (neg ? '\u2212' : '') + '\u20B9' + (function(a){return a % 1 ? a.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}) : nf.format(a);})(Math.abs(round2(n))); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function monthKey() { return todayStr().slice(0, 7); }
+  function niceDate(s) {
+    var p = s.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function sumPaise(list, fn) { return list.reduce(function (t, x) { return t + Math.round(fn(x) * 100); }, 0) / 100; }
+  function $(id) { return document.getElementById(id); }
+  function parseAmount(raw) {
+    var s = String(raw).replace(/[\u20B9,\s]/g, '');
+    if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+    var n = parseFloat(s);
+    if (!(n > 0) || n >= 1e10) return null;
+    return round2(n);
+  }
+  function makeSplit(amount, sp) {
+    var needs = round2(amount * sp.needs / 100);
+    var flex = round2(amount * sp.flex / 100);
+    return { needs: needs, flex: flex, savings: round2(amount - needs - flex) };
+  }
+  function say(msg) {
+    var el = $('status');
+    el.textContent = '';
+    setTimeout(function () { el.textContent = msg; }, 60);
+  }
+
+  /* ---------- calculations ---------- */
+  function calc() {
+    var mk = monthKey();
+    var income = sumPaise(state.income, function (e) { return e.amount; });
+    var flex = sumPaise(state.expenses, function (e) { return e.amount; });
+    var mustPaid = sumPaise(state.mustPays, function (m) {
+      return Object.keys(m.paid).reduce(function (t, k) { return t + m.paid[k]; }, 0);
+    });
+    var unpaid = sumPaise(state.mustPays, function (m) { return m.paid[mk] ? 0 : m.amount; });
+    var monthly = sumPaise(state.mustPays, function (m) { return m.amount; });
+    var spent = round2(flex + mustPaid);
+    var safe = round2(income - spent - unpaid);
+    var target = round2(monthly * state.settings.bufferMonths);
+    return { income: income, spent: spent, unpaid: unpaid, monthly: monthly, safe: safe, target: target };
+  }
+
+  /* ---------- rendering ---------- */
+  function renderHome() {
+    var c = calc();
+    var safeEl = $('safe');
+    var text = rs(c.safe);
+    if (safeEl.textContent !== text) safeEl.textContent = text;
+    safeEl.className = 'big' + (c.safe < 0 ? ' neg' : c.safe > 0 ? ' pos' : '');
+    $('safe-note').textContent = c.safe < 0
+      ? 'You are over by ' + rs(-c.safe) + '. Spending and unpaid must-pays are more than the income you have logged.'
+      : state.income.length === 0 ? 'Log your first income to see what is safe to spend.'
+      : 'This is what is left after your unpaid must-pays.';
+    $('s-income').textContent = rs(c.income);
+    $('s-spent').textContent = rs(c.spent);
+    $('s-unpaid').textContent = rs(c.unpaid);
+    $('home-start').hidden = state.income.length > 0;
+
+    var bt = $('buffer-text'), bar = $('buffer-bar'), note = $('buffer-note');
+    if (c.target <= 0) {
+      bt.textContent = 'Add your must-pays to set a buffer target.';
+      bar.hidden = true;
+      note.textContent = 'The target is ' + state.settings.bufferMonths + ' months of must-pays.';
+    } else {
+      var have = Math.max(0, c.safe);
+      var pct = Math.min(100, Math.floor(have / c.target * 100));
+      bt.textContent = 'Buffer ' + pct + '% full: ' + rs(have) + ' of ' + rs(c.target) + '.';
+      bar.hidden = false;
+      $('buffer-fill').style.width = pct + '%';
+      note.textContent = 'The target is ' + state.settings.bufferMonths + ' months of must-pays, at ' + rs(c.monthly) + ' a month.';
+    }
+  }
+
+  function delControls(type, itemId, nameForSr) {
+    var base = type + ':' + itemId;
+    if (pendingDelete === base) {
+      return '<button type="button" class="danger" data-act="confirm-del" data-type="' + type + '" data-id="' + esc(itemId) + '">Yes, delete<span class="sr"> ' + esc(nameForSr) + '</span></button>' +
+             '<button type="button" class="alt" data-act="cancel-del" data-type="' + type + '" data-id="' + esc(itemId) + '">Cancel<span class="sr"> deleting ' + esc(nameForSr) + '</span></button>';
+    }
+    return '<button type="button" class="alt" data-act="del" data-type="' + type + '" data-id="' + esc(itemId) + '">Delete<span class="sr"> ' + esc(nameForSr) + '</span></button>';
+  }
+
+  function renderIncome() {
+    var items = state.income.slice().reverse().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    $('inc-empty').hidden = items.length > 0;
+    $('inc-list').innerHTML = items.map(function (e) {
+      var name = (e.label || 'Income') + ' ' + rs(e.amount);
+      return '<li><div class="item-top"><span class="item-name">' + esc(e.label || 'Income') + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
+        '<p class="meta">' + niceDate(e.date) + '</p>' +
+        '<p class="split"><span>Needs ' + rs(e.split.needs) + '</span><span>Flexible ' + rs(e.split.flex) + '</span><span>Savings ' + rs(e.split.savings) + '</span></p>' +
+        '<div class="row">' + delControls('income', e.id, name) + '</div></li>';
+    }).join('');
+    var sp = state.settings.split;
+    $('inc-split-hint').textContent = 'This income will be split ' + sp.needs + '% needs, ' + sp.flex + '% flexible, ' + sp.savings + '% savings. You can change this in Settings.';
+  }
+
+  function renderSpending() {
+    var items = state.expenses.slice().reverse().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    $('exp-empty').hidden = items.length > 0;
+    $('exp-list').innerHTML = items.map(function (e) {
+      var name = (e.label || 'Spending') + ' ' + rs(e.amount);
+      return '<li><div class="item-top"><span class="item-name">' + esc(e.label || 'Spending') + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
+        '<p class="meta">' + niceDate(e.date) + '</p>' +
+        '<div class="row">' + delControls('expense', e.id, name) + '</div></li>';
+    }).join('');
+  }
+
+  function renderMustPay() {
+    var mk = monthKey();
+    var mname = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    $('mp-month').textContent = 'Paid status is for ' + mname + ' and starts fresh each month.';
+    var c = calc();
+    $('mp-empty').hidden = state.mustPays.length > 0;
+    $('mp-total').textContent = state.mustPays.length ? rs(c.unpaid) + ' still to pay this month, out of ' + rs(c.monthly) + '.' : '';
+    $('mp-list').innerHTML = state.mustPays.map(function (m) {
+      var name = m.name + ' ' + rs(m.amount);
+      var checked = m.paid[mk] ? ' checked' : '';
+      return '<li><div class="item-top"><span class="item-name">' + esc(m.name) + '</span><span class="amt">' + rs(m.amount) + '</span></div>' +
+        '<div class="paidrow"><input type="checkbox" id="paid-' + esc(m.id) + '" data-act="paid" data-id="' + esc(m.id) + '"' + checked + '>' +
+        '<label for="paid-' + esc(m.id) + '">Paid this month<span class="sr"> for ' + esc(m.name) + '</span></label></div>' +
+        '<div class="row">' + delControls('mustpay', m.id, name) + '</div></li>';
+    }).join('');
+  }
+
+  function renderSettings() {
+    $('set-months').value = state.settings.bufferMonths;
+    $('set-needs').value = state.settings.split.needs;
+    $('set-flex').value = state.settings.split.flex;
+    $('set-savings').value = state.settings.split.savings;
+  }
+
+  function renderAll() { renderHome(); renderIncome(); renderSpending(); renderMustPay(); }
+
+  /* ---------- errors ---------- */
+  function setError(input, msg) {
+    clearError(input);
+    var p = document.createElement('p');
+    p.className = 'err';
+    p.id = input.id + '-err';
+    p.textContent = msg;
+    input.setAttribute('aria-invalid', 'true');
+    var prev = input.getAttribute('data-desc') === null ? input.getAttribute('aria-describedby') : input.getAttribute('data-desc');
+    input.setAttribute('data-desc', prev || '');
+    input.setAttribute('aria-describedby', (prev ? prev + ' ' : '') + p.id);
+    input.insertAdjacentElement('afterend', p);
+  }
+  function clearError(input) {
+    var e = $(input.id + '-err');
+    if (e) e.remove();
+    input.removeAttribute('aria-invalid');
+    if (input.getAttribute('data-desc') !== null) {
+      var d = input.getAttribute('data-desc');
+      if (d) input.setAttribute('aria-describedby', d); else input.removeAttribute('aria-describedby');
+      input.removeAttribute('data-desc');
+    }
+  }
+  function clearOnInput(form) {
+    form.addEventListener('input', function (ev) { if (ev.target.getAttribute('aria-invalid')) clearError(ev.target); });
+  }
+
+  /* ---------- forms ---------- */
+  function validDate(v) { return isDate(v) && !isNaN(new Date(v + 'T00:00:00').getTime()); }
+
+  $('form-income').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var a = $('inc-amount'), d = $('inc-date'), first = null;
+    var amount = parseAmount(a.value);
+    if (amount === null) { setError(a, 'Enter an amount, like 5000 or 5000.50.'); first = first || a; } else clearError(a);
+    if (!validDate(d.value)) { setError(d, 'Choose a date.'); first = first || d; } else clearError(d);
+    if (first) { first.focus(); return; }
+    var entry = { id: id(), amount: amount, label: $('inc-label').value.trim(), date: d.value, split: makeSplit(amount, state.settings.split) };
+    state.income.push(entry);
+    save(); renderAll();
+    a.value = ''; $('inc-label').value = ''; d.value = todayStr();
+    say('Added ' + rs(amount) + ' income. Safe to spend is now ' + rs(calc().safe) + '.');
+  });
+
+  $('form-expense').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var a = $('exp-amount'), d = $('exp-date'), first = null;
+    var amount = parseAmount(a.value);
+    if (amount === null) { setError(a, 'Enter an amount, like 250 or 250.50.'); first = first || a; } else clearError(a);
+    if (!validDate(d.value)) { setError(d, 'Choose a date.'); first = first || d; } else clearError(d);
+    if (first) { first.focus(); return; }
+    state.expenses.push({ id: id(), amount: amount, label: $('exp-label').value.trim(), date: d.value });
+    save(); renderAll();
+    a.value = ''; $('exp-label').value = ''; d.value = todayStr();
+    say('Added ' + rs(amount) + ' spending. Safe to spend is now ' + rs(calc().safe) + '.');
+  });
+
+  $('form-mustpay').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var n = $('mp-name'), a = $('mp-amount'), first = null;
+    var amount = parseAmount(a.value);
+    if (!n.value.trim()) { setError(n, 'Enter a name.'); first = first || n; } else clearError(n);
+    if (amount === null) { setError(a, 'Enter an amount, like 15000.'); first = first || a; } else clearError(a);
+    if (first) { first.focus(); return; }
+    state.mustPays.push({ id: id(), name: n.value.trim(), amount: amount, paid: {} });
+    save(); renderAll();
+    n.value = ''; a.value = '';
+    say('Added must-pay ' + rs(amount) + '. Safe to spend is now ' + rs(calc().safe) + '.');
+  });
+
+  $('form-settings').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var months = $('set-months'), ne = $('set-needs'), fl = $('set-flex'), sa = $('set-savings'), first = null;
+    [months, ne, fl, sa].forEach(clearError);
+    var m = /^\d+$/.test(months.value.trim()) ? parseInt(months.value, 10) : NaN;
+    if (!(m >= 1 && m <= 60)) { setError(months, 'Enter a whole number of months from 1 to 60.'); first = first || months; }
+    var vals = [ne, fl, sa].map(function (el) {
+      var t = el.value.trim();
+      var v = /^\d+$/.test(t) ? parseInt(t, 10) : NaN;
+      if (!(v >= 0 && v <= 100)) { setError(el, 'Enter a whole number from 0 to 100.'); first = first || el; }
+      return v;
+    });
+    if (!first && vals[0] + vals[1] + vals[2] !== 100) {
+      setError(ne, 'Needs, flexible and savings must add up to 100. They add up to ' + (vals[0] + vals[1] + vals[2]) + '.');
+      first = ne;
+    }
+    if (first) { first.focus(); return; }
+    state.settings.bufferMonths = m;
+    state.settings.split = { needs: vals[0], flex: vals[1], savings: vals[2] };
+    save(); renderAll();
+    say('Settings saved.');
+  });
+
+  [$('form-income'), $('form-expense'), $('form-mustpay'), $('form-settings')].forEach(clearOnInput);
+
+  /* ---------- list actions ---------- */
+  function listFor(type) { return type === 'income' ? state.income : type === 'expense' ? state.expenses : state.mustPays; }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act'), type = b.getAttribute('data-type'), iid = b.getAttribute('data-id');
+    if (act === 'del') {
+      pendingDelete = type + ':' + iid;
+      renderAll();
+      var yes = document.querySelector('button[data-act="confirm-del"]');
+      if (yes) yes.focus();
+    } else if (act === 'cancel-del') {
+      pendingDelete = null;
+      renderAll();
+      var back = document.querySelector('button[data-act="del"][data-type="' + type + '"][data-id="' + iid + '"]');
+      if (back) back.focus();
+    } else if (act === 'confirm-del') {
+      var list = listFor(type);
+      var idx = list.findIndex(function (x) { return x.id === iid; });
+      if (idx >= 0) list.splice(idx, 1);
+      pendingDelete = null;
+      save(); renderAll();
+      var h = type === 'income' ? $('inc-list-h') : type === 'expense' ? $('exp-list-h') : $('mp-list-h');
+      h.focus();
+      say('Deleted. Safe to spend is now ' + rs(calc().safe) + '.');
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var cb = ev.target;
+    if (!cb.matches || !cb.matches('input[data-act="paid"]')) return;
+    var m = state.mustPays.find(function (x) { return x.id === cb.getAttribute('data-id'); });
+    if (!m) return;
+    if (cb.checked) m.paid[monthKey()] = m.amount; else delete m.paid[monthKey()];
+    save();
+    renderHome();
+    var c = calc();
+    $('mp-total').textContent = rs(c.unpaid) + ' still to pay this month, out of ' + rs(c.monthly) + '.';
+    say('Safe to spend is now ' + rs(c.safe) + '.');
+  });
+
+  /* ---------- backup ---------- */
+  $('btn-export').addEventListener('click', function () {
+    var data = JSON.stringify(Object.assign({ exportedAt: new Date().toISOString() }, state), null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'safespend-backup-' + todayStr() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    say('Backup downloaded.');
+  });
+
+  var fileInput = $('restore-file');
+  fileInput.addEventListener('change', function () {
+    clearError(fileInput);
+    $('restore-confirm').hidden = true; $('restore-result').hidden = true; pendingRestore = null;
+    var f = fileInput.files && fileInput.files[0];
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var parsed = null;
+      try { parsed = normalize(JSON.parse(r.result)); } catch (e) { parsed = null; }
+      fileInput.value = '';
+      if (!parsed) { setError(fileInput, 'This file is not a SafeSpend backup.'); fileInput.focus(); return; }
+      pendingRestore = parsed;
+      $('restore-confirm-text').textContent = 'This backup has ' + parsed.income.length + ' income, ' + parsed.expenses.length + ' spending and ' + parsed.mustPays.length + ' must-pay entries. Replace all your current data with it?';
+      $('restore-confirm').hidden = false;
+      $('restore-confirm-text').focus();
+    };
+    r.onerror = function () { setError(fileInput, 'The file could not be read.'); fileInput.focus(); };
+    r.readAsText(f);
+  });
+  $('btn-restore-no').addEventListener('click', function () {
+    pendingRestore = null; $('restore-confirm').hidden = true; fileInput.focus();
+  });
+  $('btn-restore-yes').addEventListener('click', function () {
+    if (!pendingRestore) return;
+    state = pendingRestore; pendingRestore = null; pendingDelete = null;
+    save(); renderAll(); renderSettings();
+    $('restore-confirm').hidden = true;
+    var res = $('restore-result');
+    res.textContent = 'Backup restored. Safe to spend is now ' + rs(calc().safe) + '.';
+    res.hidden = false; res.focus();
+  });
+
+  /* ---------- routing ---------- */
+  var firstRoute = true;
+  function route() {
+    var name = (location.hash || '').replace('#', '');
+    if (VIEWS.indexOf(name) < 0) name = 'home';
+    VIEWS.forEach(function (v) {
+      $('view-' + v).hidden = v !== name;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('nav.main a'), function (a) {
+      if (a.getAttribute('data-view') === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var sec = $('view-' + name);
+    document.title = (name === 'home' ? '' : sec.getAttribute('data-title') + ' - ') + 'SafeSpend';
+    pendingDelete = null;
+    renderAll();
+    if (name === 'settings') renderSettings();
+    if (name === 'income' && !$('inc-date').value) $('inc-date').value = todayStr();
+    if (name === 'spending' && !$('exp-date').value) $('exp-date').value = todayStr();
+    if (!firstRoute) { window.scrollTo(0, 0); sec.querySelector('h2').focus(); }
+    firstRoute = false;
+  }
+  window.addEventListener('hashchange', route);
+
+  $('inc-date').value = todayStr();
+  $('exp-date').value = todayStr();
+  document.getElementById('storage-warning').hidden = storageOk;
+  route();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
