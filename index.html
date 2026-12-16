@@ -48,14 +48,33 @@ dl.sum dt{font-weight:600}dl.sum dd{margin:0;text-align:right;font-variant-numer
 .bar>span{display:block;height:100%;background:var(--accent);width:0}
 label{display:block;font-weight:600;margin:.9rem 0 .25rem}
 .hint{margin:.1rem 0 .25rem;color:var(--muted);font-size:.9rem}
-input[type=text],input[type=date],input[type=number]{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
+input[type=text],input[type=date],input[type=number],input[type=search]{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
 input[type=file]{width:100%;padding:.5rem 0;font:inherit}
 select{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
+.editform{margin:0}
+.editform h4{margin:0 0 .4rem;font:700 1.1rem/1.3 var(--serif)}
+.editform label{margin-top:.7rem}
 .cats{list-style:none;margin:.5rem 0 0;padding:0}
 .cats li{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-bottom:1px dashed rgba(23,32,42,.3)}
 .cats li:last-child{border-bottom:0}
 .cats .cn{font-weight:600}
 .cats .ca{font-variant-numeric:tabular-nums;white-space:nowrap}
+table.hist{width:100%;border-collapse:collapse;margin:.4rem 0 0;font-variant-numeric:tabular-nums}
+table.hist th,table.hist td{text-align:left;padding:.45rem .25rem;border-bottom:1px solid rgba(23,32,42,.2);white-space:nowrap}
+table.hist th:not(:first-child),table.hist td:not(:first-child){text-align:right}
+table.hist thead th{font-size:.9rem}
+table.hist tbody tr:last-child th,table.hist tbody tr:last-child td{border-bottom:0}
+table.hist tbody th{font-weight:600}
+.chart{list-style:none;margin:.5rem 0 1rem;padding:0}
+.chart li{display:grid;grid-template-columns:6rem 1fr auto;gap:.5rem;align-items:center;padding:.15rem 0;font-size:.9rem}
+.chart .cw{white-space:nowrap}
+.chart .cb{display:block;height:1rem;border:2px solid var(--line);border-radius:.3rem;background:#fff;overflow:hidden}
+.chart .cb>span{display:block;height:100%;background:var(--accent)}
+.chart .cv{font-variant-numeric:tabular-nums;white-space:nowrap}
+fieldset.range{margin:0 0 1.5rem}
+fieldset.range .radios{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem}
+fieldset.range label{display:flex;align-items:center;gap:.45rem;margin:0;font-weight:600}
+fieldset.range input[type=radio]{width:1.4rem;height:1.4rem;accent-color:var(--ink);margin:0}
 input[aria-invalid="true"]{border-color:var(--bad);border-width:3px}
 .err{margin:.25rem 0 0;color:var(--bad);font-weight:600}
 input[type=checkbox]{width:1.6rem;height:1.6rem;accent-color:var(--ink);flex:none;margin:0}
@@ -97,6 +116,8 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       <li><a href="#income" data-view="income">Income</a></li>
       <li><a href="#spending" data-view="spending">Spending</a></li>
       <li><a href="#mustpay" data-view="mustpay">Must-pay</a></li>
+      <li><a href="#history" data-view="history">History</a></li>
+      <li><a href="#search" data-view="search">Search</a></li>
       <li><a href="#settings" data-view="settings">Settings</a></li>
     </ul>
   </div>
@@ -105,16 +126,26 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   <p class="banner" id="storage-warning" hidden>This browser is blocking storage, so your entries will be lost when you close the page. Check that private browsing is off.</p>
 
   <section id="view-home" data-title="Home" hidden>
+    <div class="banner" id="reminder" hidden>
+      <p id="reminder-text" style="margin:0"></p>
+      <div class="row"><a class="btn primary" href="#spending">Log spending</a><button type="button" class="alt" id="btn-reminder-hide">Hide for now</button></div>
+    </div>
     <h2 tabindex="-1">Safe to spend</h2>
     <div class="card hero">
       <p class="big" id="safe" aria-live="polite" aria-atomic="true">₹0</p>
       <p class="note" id="safe-note"></p>
       <dl class="sum">
         <dt>Income logged</dt><dd id="s-income">₹0</dd>
+        <dt>Set aside for tax</dt><dd id="s-tax">₹0</dd>
         <dt>Spent so far</dt><dd id="s-spent">₹0</dd>
         <dt>Must-pays still unpaid</dt><dd id="s-unpaid">₹0</dd>
       </dl>
-      <p class="note">Safe to spend is income logged, minus what you have spent, minus must-pays not yet paid this month.</p>
+      <p class="note">Safe to spend is income logged, minus the tax set-aside, minus what you have spent, minus must-pays not yet paid this month.</p>
+    </div>
+    <h3>If no income arrives</h3>
+    <div class="card">
+      <p id="forecast-text" style="margin:0" aria-live="polite">Log income and spending to see how long your money lasts.</p>
+      <p class="note" id="forecast-note"></p>
     </div>
     <h3>Emergency buffer</h3>
     <div class="card">
@@ -187,6 +218,41 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     <p class="empty" id="mp-empty">No must-pays yet.</p>
   </section>
 
+  <section id="view-history" data-title="History" hidden>
+    <h2 tabindex="-1">History</h2>
+    <fieldset class="card range">
+      <legend>How many weeks</legend>
+      <div class="radios">
+        <label for="hist-4"><input type="radio" name="hist-range" id="hist-4" value="4"> Last 4 weeks</label>
+        <label for="hist-8"><input type="radio" name="hist-range" id="hist-8" value="8" checked> Last 8 weeks</label>
+      </div>
+    </fieldset>
+    <h3 id="hist-chart-h" tabindex="-1">Spending week by week</h3>
+    <div class="card">
+      <p class="note" id="hist-note" style="margin-top:0"></p>
+      <ul class="chart" id="hist-chart" aria-hidden="true"></ul>
+      <table class="hist" id="hist-table">
+        <caption class="sr" id="hist-caption">Income, spending and what is left over, week by week</caption>
+        <thead><tr><th scope="col">Week of</th><th scope="col">Income</th><th scope="col">Spending</th><th scope="col">Left over</th></tr></thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+      <p class="empty" id="hist-empty" hidden>Nothing logged in these weeks yet.</p>
+    </div>
+    <p class="note">Weeks start on Monday. Must-pays are monthly, so they are not in this weekly chart.</p>
+  </section>
+
+  <section id="view-search" data-title="Search" hidden>
+    <h2 tabindex="-1">Search</h2>
+    <div class="card">
+      <label for="q" style="margin-top:0">Search your entries</label>
+      <input id="q" type="search" autocomplete="off">
+      <p class="hint">Searches labels, categories and amounts in income, spending and must-pays.</p>
+      <p class="note" id="q-count" aria-live="polite"></p>
+      <ul class="list" id="q-results"></ul>
+      <p class="empty" id="q-empty">Type something to search your entries.</p>
+    </div>
+  </section>
+
   <section id="view-settings" data-title="Settings" hidden>
     <h2 tabindex="-1">Settings</h2>
     <form id="form-settings" class="card" novalidate>
@@ -194,6 +260,17 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       <label for="set-months">Months of essential expenses (required)</label>
       <input id="set-months" type="text" inputmode="numeric" autocomplete="off">
       <p class="hint">Essential expenses are your must-pays. The default is 3 months.</p>
+      <h3>Tax set-aside</h3>
+      <label for="set-tax">Percent of each income kept for tax (required)</label>
+      <input id="set-tax" type="text" inputmode="decimal" autocomplete="off">
+      <p class="hint">This share of each income is held back and is not counted as safe to spend. Enter 0 if you do not set tax aside. Entries you have already logged keep the tax they had.</p>
+      <h3>Weekly reminder</h3>
+      <div class="paidrow" style="margin-top:0">
+        <input type="checkbox" id="set-reminder">
+        <label for="set-reminder">Remind me to log spending every week</label>
+      </div>
+      <p class="hint">The reminder appears at the top of Home when you have not logged anything for 7 days. SafeSpend cannot send notifications while it is closed, so you see it the next time you open the app.</p>
+
       <h3>Income split</h3>
       <p class="hint" id="split-hint">Each new income is divided by these percentages. They must add up to 100. Earlier entries keep the split they had.</p>
       <label for="set-needs">Needs percent (required)</label>
@@ -209,6 +286,8 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     <div class="card">
       <p style="margin-top:0">Download everything as a file you can keep.</p>
       <div class="row" style="margin-top:.5rem"><button type="button" id="btn-export">Download backup</button></div>
+      <p class="hint" style="margin-top:1rem">A CSV file opens in Excel and Google Sheets, one row per entry.</p>
+      <div class="row" style="margin-top:.4rem"><button type="button" id="btn-csv">Download entries as CSV</button></div>
     </div>
     <h3 id="restore-h" tabindex="-1">Restore from backup</h3>
     <div class="card">
@@ -225,7 +304,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     </div>
   </section>
 </main>
-<footer><div class="wrap">SafeSpend version 1. Made by Nova Inclusive.</div></footer>
+<footer><div class="wrap">SafeSpend version 2. Made by Nova Inclusive.</div></footer>
 <div id="status" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
@@ -234,9 +313,12 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   var KEY = 'safespend.v2';
   var OLDKEY = 'safespend.v1';
   var CATS = ['Food', 'Groceries', 'Transport', 'Bills', 'Health', 'Education', 'Shopping', 'Family', 'Giving', 'Other'];
-  var VIEWS = ['home', 'income', 'spending', 'mustpay', 'settings'];
+  var VIEWS = ['home', 'income', 'spending', 'mustpay', 'history', 'search', 'settings'];
   var storageOk = true;
   var pendingDelete = null;
+  var editing = null;
+  var histRange = 8;
+  var reminderHidden = false;
   var pendingRestore = null;
 
   /* ---------- data ---------- */
@@ -352,9 +434,10 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     var unpaid = sumPaise(state.mustPays, function (m) { return m.paid[mk] ? 0 : m.amount; });
     var monthly = sumPaise(state.mustPays, function (m) { return m.amount; });
     var spent = round2(flex + mustPaid);
-    var safe = round2(income - spent - unpaid);
+    var tax = sumPaise(state.income, function (e) { return e.tax || 0; });
+    var safe = round2(income - tax - spent - unpaid);
     var target = round2(monthly * state.settings.bufferMonths);
-    return { income: income, spent: spent, unpaid: unpaid, monthly: monthly, safe: safe, target: target };
+    return { income: income, tax: tax, spent: spent, unpaid: unpaid, monthly: monthly, safe: safe, target: target };
   }
 
   /* ---------- rendering ---------- */
@@ -367,11 +450,15 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     $('safe-note').textContent = c.safe < 0
       ? 'You are over by ' + rs(-c.safe) + '. Spending and unpaid must-pays are more than the income you have logged.'
       : state.income.length === 0 ? 'Log your first income to see what is safe to spend.'
+      : c.tax > 0 ? 'This is what is left after the tax set-aside and your unpaid must-pays.'
       : 'This is what is left after your unpaid must-pays.';
     $('s-income').textContent = rs(c.income);
+    $('s-tax').textContent = rs(c.tax);
     $('s-spent').textContent = rs(c.spent);
     $('s-unpaid').textContent = rs(c.unpaid);
     $('home-start').hidden = state.income.length > 0;
+    renderForecast(c);
+    renderReminder();
 
     var bt = $('buffer-text'), bar = $('buffer-bar'), note = $('buffer-note');
     if (c.target <= 0) {
@@ -388,6 +475,50 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     }
   }
 
+  function rowControls(type, item, nameForSr) {
+    return '<button type="button" class="alt" data-act="edit" data-type="' + type + '" data-id="' + esc(item.id) + '">Edit<span class="sr"> ' + esc(nameForSr) + '</span></button>' +
+      delControls(type, item.id, nameForSr);
+  }
+
+  function editForm(type, item) {
+    var isExp = type === 'expense';
+    var h = isExp ? 'Edit spending' : type === 'income' ? 'Edit income' : 'Edit must-pay';
+    var html = '<form class="editform" data-edit="' + type + '" data-id="' + esc(item.id) + '" novalidate>' +
+      '<h4 tabindex="-1">' + h + '</h4>';
+    if (type === 'mustpay') {
+      html += '<label for="ed-name">Name (required)</label><input id="ed-name" type="text" autocomplete="off" maxlength="80" value="' + esc(item.name) + '">';
+      html += '<label for="ed-amount">Amount each month in rupees (required)</label>';
+    } else {
+      html += '<label for="ed-amount">Amount in rupees (required)</label>';
+    }
+    html += '<input id="ed-amount" type="text" inputmode="decimal" autocomplete="off" value="' + esc(String(item.amount)) + '">';
+    if (type !== 'mustpay') {
+      html += '<label for="ed-label">Label (optional)</label><input id="ed-label" type="text" autocomplete="off" maxlength="80" value="' + esc(item.label || '') + '">';
+      html += '<label for="ed-date">Date (required)</label><input id="ed-date" type="date" value="' + esc(item.date) + '">';
+    }
+    if (isExp) {
+      html += '<label for="ed-cat">Category (required)</label><select id="ed-cat">' + CATS.map(function (c) {
+        return '<option value="' + esc(c) + '"' + (c === (item.category || 'Other') ? ' selected' : '') + '>' + esc(c) + '</option>';
+      }).join('') + '</select>';
+    }
+    if (type === 'income') {
+      html += '<label for="ed-tax">Tax set-aside percent (required)</label><input id="ed-tax" type="text" inputmode="decimal" autocomplete="off" value="' + esc(String(item.taxPercent == null ? 0 : item.taxPercent)) + '">';
+    }
+    html += '<div class="row"><button type="submit" class="primary">Save changes</button>' +
+      '<button type="button" class="alt" data-act="cancel-edit">Cancel</button></div></form>';
+    return html;
+  }
+
+  function rowFor(type, item, nameForSr, body) {
+    if (editing && editing.type === type && editing.id === item.id) return '<li>' + editForm(type, item) + '</li>';
+    return '<li>' + body + '<div class="row">' + rowControls(type, item, nameForSr) + '</div></li>';
+  }
+
+  function focusEditButton(type, iid) {
+    var b = document.querySelector('button[data-act="edit"][data-type="' + type + '"][data-id="' + iid + '"]');
+    if (b) b.focus();
+  }
+
   function delControls(type, itemId, nameForSr) {
     var base = type + ':' + itemId;
     if (pendingDelete === base) {
@@ -402,13 +533,15 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     $('inc-empty').hidden = items.length > 0;
     $('inc-list').innerHTML = items.map(function (e) {
       var name = (e.label || 'Income') + ' ' + rs(e.amount);
-      return '<li><div class="item-top"><span class="item-name">' + esc(e.label || 'Income') + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
+      var body = '<div class="item-top"><span class="item-name">' + esc(e.label || 'Income') + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
         '<p class="meta">' + niceDate(e.date) + '</p>' +
-        '<p class="split"><span>Needs ' + rs(e.split.needs) + '</span><span>Flexible ' + rs(e.split.flex) + '</span><span>Savings ' + rs(e.split.savings) + '</span></p>' +
-        '<div class="row">' + delControls('income', e.id, name) + '</div></li>';
+        '<p class="split"><span>Needs ' + rs(e.split.needs) + '</span><span>Flexible ' + rs(e.split.flex) + '</span><span>Savings ' + rs(e.split.savings) + '</span>' +
+        (e.tax > 0 ? '<span>Tax set aside ' + rs(e.tax) + '</span>' : '') + '</p>';
+      return rowFor('income', e, name, body);
     }).join('');
     var sp = state.settings.split;
-    $('inc-split-hint').textContent = 'This income will be split ' + sp.needs + '% needs, ' + sp.flex + '% flexible, ' + sp.savings + '% savings. You can change this in Settings.';
+    var taxMsg = state.settings.taxPercent > 0 ? ' ' + state.settings.taxPercent + '% of each income is kept aside for tax and is not safe to spend.' : '';
+    $('inc-split-hint').textContent = 'This income will be split ' + sp.needs + '% needs, ' + sp.flex + '% flexible, ' + sp.savings + '% savings.' + taxMsg + ' You can change this in Settings.';
   }
 
   function renderSpending() {
@@ -416,9 +549,9 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     $('exp-empty').hidden = items.length > 0;
     $('exp-list').innerHTML = items.map(function (e) {
       var name = (e.label || 'Spending') + ' ' + rs(e.amount);
-      return '<li><div class="item-top"><span class="item-name">' + esc(e.label || 'Spending') + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
-        '<p class="meta">' + esc(e.category || 'Other') + ' &middot; ' + niceDate(e.date) + '</p>' +
-        '<div class="row">' + delControls('expense', e.id, name) + '</div></li>';
+      var body = '<div class="item-top"><span class="item-name">' + esc(e.label || 'Spending') + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
+        '<p class="meta">' + esc(e.category || 'Other') + ' &middot; ' + niceDate(e.date) + '</p>';
+      return rowFor('expense', e, name, body);
     }).join('');
     renderCats();
   }
@@ -454,21 +587,167 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     $('mp-list').innerHTML = state.mustPays.map(function (m) {
       var name = m.name + ' ' + rs(m.amount);
       var checked = m.paid[mk] ? ' checked' : '';
-      return '<li><div class="item-top"><span class="item-name">' + esc(m.name) + '</span><span class="amt">' + rs(m.amount) + '</span></div>' +
+      var body = '<div class="item-top"><span class="item-name">' + esc(m.name) + '</span><span class="amt">' + rs(m.amount) + '</span></div>' +
         '<div class="paidrow"><input type="checkbox" id="paid-' + esc(m.id) + '" data-act="paid" data-id="' + esc(m.id) + '"' + checked + '>' +
-        '<label for="paid-' + esc(m.id) + '">Paid this month<span class="sr"> for ' + esc(m.name) + '</span></label></div>' +
-        '<div class="row">' + delControls('mustpay', m.id, name) + '</div></li>';
+        '<label for="paid-' + esc(m.id) + '">Paid this month<span class="sr"> for ' + esc(m.name) + '</span></label></div>';
+      return rowFor('mustpay', m, name, body);
     }).join('');
+  }
+
+  /* ---------- history ---------- */
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function weekStart(d) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    return x;
+  }
+  function renderHistory() {
+    var thisWeek = weekStart(new Date());
+    var weeks = [], i;
+    for (i = histRange - 1; i >= 0; i--) {
+      var s = new Date(thisWeek.getTime());
+      s.setDate(s.getDate() - i * 7);
+      var e = new Date(s.getTime());
+      e.setDate(e.getDate() + 6);
+      weeks.push({ start: s, from: ymd(s), to: ymd(e), income: 0, spend: 0 });
+    }
+    function bucket(dateStr) {
+      for (var j = 0; j < weeks.length; j++) if (dateStr >= weeks[j].from && dateStr <= weeks[j].to) return weeks[j];
+      return null;
+    }
+    state.income.forEach(function (x) { var b = bucket(x.date); if (b) b.income = round2(b.income + x.amount); });
+    state.expenses.forEach(function (x) { var b = bucket(x.date); if (b) b.spend = round2(b.spend + x.amount); });
+    var max = 0, any = false, totalSpend = 0, totalIncome = 0, firstIdx = -1;
+    weeks.forEach(function (w, idx) {
+      max = Math.max(max, w.spend);
+      if (w.income || w.spend) { any = true; if (firstIdx < 0) firstIdx = idx; }
+      totalSpend = round2(totalSpend + w.spend);
+      totalIncome = round2(totalIncome + w.income);
+    });
+    var span = firstIdx >= 0 ? weeks.length - firstIdx : histRange;
+    var label = function (w) { return w.start.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
+    $('hist-body').innerHTML = weeks.map(function (w) {
+      var left = round2(w.income - w.spend);
+      return '<tr><th scope="row">' + label(w) + '</th><td>' + rs(w.income) + '</td><td>' + rs(w.spend) + '</td><td>' + rs(left) + '</td></tr>';
+    }).join('');
+    $('hist-chart').innerHTML = weeks.map(function (w) {
+      var pct = max > 0 ? Math.round(w.spend / max * 100) : 0;
+      return '<li><span class="cw">' + label(w) + '</span><span class="cb"><span style="width:' + pct + '%"></span></span><span class="cv">' + rs(w.spend) + '</span></li>';
+    }).join('');
+    $('hist-empty').hidden = any;
+    $('hist-chart-h').hidden = !any;
+    $('hist-note').textContent = any
+      ? 'Income ' + rs(totalIncome) + ', spending ' + rs(totalSpend) + ' over ' + histRange + ' weeks, about ' + rs(round2(totalSpend / span)) + ' a week.'
+      : 'Nothing logged in the last ' + histRange + ' weeks yet.';
+  }
+
+  /* ---------- forecast ---------- */
+  function renderForecast(c) {
+    var t = $('forecast-text'), n = $('forecast-note');
+    var avail = Math.max(0, c.safe);
+    var ws = weekStart(new Date());
+    var from = new Date(ws.getTime());
+    from.setDate(from.getDate() - 49);
+    var fromStr = ymd(from);
+    var recent = state.expenses.filter(function (x) { return x.date >= fromStr; });
+    var spend8 = sumPaise(recent, function (x) { return x.amount; });
+    var weekly = round2(c.monthly / 4.345 + spend8 / 8);
+    var source = 'your must-pays plus your spending in the last 8 weeks, about ' + rs(weekly) + ' a week';
+    if (!(weekly > 0)) {
+      t.textContent = 'Add your must-pays or log some spending to see how long your money lasts.';
+      n.textContent = '';
+      return;
+    }
+    if (state.income.length === 0) {
+      t.textContent = 'Log your first income to see how long your money lasts.';
+      n.textContent = 'The estimate uses ' + source + '.';
+      return;
+    }
+    var weeks = Math.floor(avail / weekly);
+    if (weeks < 1) {
+      t.textContent = 'Your money covers less than a week at ' + rs(weekly) + ' a week.';
+    } else if (weeks > 52) {
+      t.textContent = 'Your money covers more than a year, at about ' + rs(weekly) + ' a week.';
+    } else {
+      var until = new Date();
+      until.setDate(until.getDate() + weeks * 7);
+      t.textContent = 'Your money covers about ' + weeks + (weeks === 1 ? ' week' : ' weeks') + ', until about ' + until.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + '.';
+    }
+    n.textContent = 'Safe to spend now is ' + rs(avail) + '. The estimate uses ' + source + '.';
+  }
+
+  /* ---------- search ---------- */
+  function searchEntries(q) {
+    var s = String(q || '').trim().toLowerCase();
+    if (!s) return [];
+    var out = [];
+    state.income.forEach(function (e) {
+      if ([e.label, 'income', String(e.amount), e.date].join(' ').toLowerCase().indexOf(s) >= 0) out.push({ type: 'income', item: e, when: e.date });
+    });
+    state.expenses.forEach(function (e) {
+      if ([e.label, e.category, 'spending', String(e.amount), e.date].join(' ').toLowerCase().indexOf(s) >= 0) out.push({ type: 'expense', item: e, when: e.date });
+    });
+    state.mustPays.forEach(function (m) {
+      if ([m.name, 'must-pay', String(m.amount)].join(' ').toLowerCase().indexOf(s) >= 0) out.push({ type: 'mustpay', item: m, when: '' });
+    });
+    out.sort(function (a, b) { return a.when < b.when ? 1 : a.when > b.when ? -1 : 0; });
+    return out;
+  }
+
+  function renderSearch() {
+    var q = $('q').value;
+    var hits = searchEntries(q);
+    var typed = String(q).trim().length > 0;
+    $('q-empty').hidden = typed;
+    $('q-results').innerHTML = hits.map(function (h) {
+      var e = h.item;
+      var name = h.type === 'mustpay' ? e.name : (e.label || (h.type === 'income' ? 'Income' : 'Spending'));
+      var meta = h.type === 'income' ? 'Income' : h.type === 'expense' ? 'Spending' : 'Must-pay each month';
+      if (h.type === 'expense') meta += ' \u00b7 ' + esc(e.category || 'Other');
+      if (h.when) meta += ' \u00b7 ' + niceDate(h.when);
+      return '<li><div class="item-top"><span class="item-name">' + esc(name) + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
+        '<p class="meta">' + meta + '</p>' +
+        '<div class="row"><button type="button" class="alt" data-act="edit" data-type="' + h.type + '" data-id="' + esc(e.id) + '">Edit<span class="sr"> ' + esc(name) + '</span></button></div></li>';
+    }).join('');
+    $('q-count').textContent = !typed ? '' : hits.length === 0 ? 'No matches for ' + q.trim() + '.' : hits.length + (hits.length === 1 ? ' match.' : ' matches.');
+  }
+
+  var searchTimer = null;
+  $('q').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderSearch, 150);
+  });
+
+  /* ---------- weekly reminder ---------- */
+  function lastLoggedDate() {
+    var last = '';
+    state.income.forEach(function (e) { if (e.date > last) last = e.date; });
+    state.expenses.forEach(function (e) { if (e.date > last) last = e.date; });
+    var mk = monthKey();
+    if (state.mustPays.some(function (m) { return m.paid[mk]; }) && last < todayStr()) last = todayStr();
+    return last;
+  }
+  function renderReminder() {
+    var box = $('reminder');
+    if (state.settings.weeklyReminder === false || reminderHidden) { box.hidden = true; return; }
+    var last = lastLoggedDate();
+    if (!last) { box.hidden = true; return; }
+    var days = Math.round((new Date(todayStr() + 'T00:00:00') - new Date(last + 'T00:00:00')) / 86400000);
+    if (!(days >= 7)) { box.hidden = true; return; }
+    $('reminder-text').textContent = 'It has been ' + days + ' days since you last logged something. A minute now keeps your safe-to-spend number honest.';
+    box.hidden = false;
   }
 
   function renderSettings() {
     $('set-months').value = state.settings.bufferMonths;
+    $('set-tax').value = state.settings.taxPercent;
+    $('set-reminder').checked = state.settings.weeklyReminder !== false;
     $('set-needs').value = state.settings.split.needs;
     $('set-flex').value = state.settings.split.flex;
     $('set-savings').value = state.settings.split.savings;
   }
 
-  function renderAll() { renderHome(); renderIncome(); renderSpending(); renderMustPay(); }
+  function renderAll() { renderHome(); renderIncome(); renderSpending(); renderMustPay(); renderHistory(); renderSearch(); }
 
   /* ---------- errors ---------- */
   function setError(input, msg) {
@@ -507,7 +786,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     if (amount === null) { setError(a, 'Enter an amount, like 5000 or 5000.50.'); first = first || a; } else clearError(a);
     if (!validDate(d.value)) { setError(d, 'Choose a date.'); first = first || d; } else clearError(d);
     if (first) { first.focus(); return; }
-    var entry = { id: id(), amount: amount, label: $('inc-label').value.trim(), date: d.value, split: makeSplit(amount, state.settings.split) };
+    var entry = { id: id(), amount: amount, label: $('inc-label').value.trim(), date: d.value, split: makeSplit(amount, state.settings.split), taxPercent: state.settings.taxPercent, tax: round2(amount * state.settings.taxPercent / 100) };
     state.income.push(entry);
     save(); renderAll();
     a.value = ''; $('inc-label').value = ''; d.value = todayStr();
@@ -542,10 +821,13 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 
   $('form-settings').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    var months = $('set-months'), ne = $('set-needs'), fl = $('set-flex'), sa = $('set-savings'), first = null;
-    [months, ne, fl, sa].forEach(clearError);
+    var months = $('set-months'), taxEl2 = $('set-tax'), ne = $('set-needs'), fl = $('set-flex'), sa = $('set-savings'), first = null;
+    [months, taxEl2, ne, fl, sa].forEach(clearError);
     var m = /^\d+$/.test(months.value.trim()) ? parseInt(months.value, 10) : NaN;
     if (!(m >= 1 && m <= 60)) { setError(months, 'Enter a whole number of months from 1 to 60.'); first = first || months; }
+    var tRaw = taxEl2.value.trim().replace('%', '');
+    var tPct = /^\d+(\.\d{1,2})?$/.test(tRaw) ? parseFloat(tRaw) : NaN;
+    if (!(tPct >= 0 && tPct <= 100)) { setError(taxEl2, 'Enter a percent from 0 to 100, like 10.'); first = first || taxEl2; }
     var vals = [ne, fl, sa].map(function (el) {
       var t = el.value.trim();
       var v = /^\d+$/.test(t) ? parseInt(t, 10) : NaN;
@@ -558,12 +840,56 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     }
     if (first) { first.focus(); return; }
     state.settings.bufferMonths = m;
+    state.settings.taxPercent = round2(tPct);
+    state.settings.weeklyReminder = $('set-reminder').checked;
     state.settings.split = { needs: vals[0], flex: vals[1], savings: vals[2] };
     save(); renderAll();
-    say('Settings saved.');
+    say('Settings saved. Tax set-aside is ' + state.settings.taxPercent + '% of each new income.');
   });
 
   [$('form-income'), $('form-expense'), $('form-mustpay'), $('form-settings')].forEach(clearOnInput);
+
+  /* ---------- edit save ---------- */
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target.closest ? ev.target.closest('form[data-edit]') : null;
+    if (!f) return;
+    ev.preventDefault();
+    var type = f.getAttribute('data-edit'), iid = f.getAttribute('data-id');
+    var list = listFor(type);
+    var item = list.filter(function (x) { return x.id === iid; })[0];
+    if (!item) { editing = null; renderAll(); return; }
+    var a = $('ed-amount'), first = null;
+    var amount = parseAmount(a.value);
+    if (amount === null) { setError(a, 'Enter an amount, like 500 or 500.50.'); first = first || a; } else clearError(a);
+    if (type === 'mustpay') {
+      var n = $('ed-name');
+      if (!n.value.trim()) { setError(n, 'Enter a name.'); first = first || n; } else clearError(n);
+    } else {
+      var d = $('ed-date');
+      if (!validDate(d.value)) { setError(d, 'Choose a date.'); first = first || d; } else clearError(d);
+    }
+    var pct = null;
+    if (type === 'income') {
+      var taxEl = $('ed-tax');
+      var tv = taxEl.value.trim().replace('%', '');
+      pct = /^\d+(\.\d{1,2})?$/.test(tv) ? parseFloat(tv) : NaN;
+      if (!(pct >= 0 && pct <= 100)) { setError(taxEl, 'Enter a percent from 0 to 100, like 10.'); first = first || taxEl; } else clearError(taxEl);
+    }
+    if (first) { first.focus(); return; }
+    item.amount = amount;
+    if (type === 'mustpay') item.name = $('ed-name').value.trim();
+    else { item.label = $('ed-label').value.trim(); item.date = $('ed-date').value; }
+    if (type === 'expense') item.category = $('ed-cat').value || 'Other';
+    if (type === 'income') {
+      item.taxPercent = round2(pct);
+      item.tax = round2(amount * pct / 100);
+      item.split = makeSplit(amount, state.settings.split);
+    }
+    editing = null;
+    save(); renderAll();
+    say('Saved. Safe to spend is now ' + rs(calc().safe) + '.');
+    focusEditButton(type, iid);
+  });
 
   /* ---------- list actions ---------- */
   function listFor(type) { return type === 'income' ? state.income : type === 'expense' ? state.expenses : state.mustPays; }
@@ -571,7 +897,25 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     var b = ev.target.closest('button[data-act]');
     if (!b) return;
     var act = b.getAttribute('data-act'), type = b.getAttribute('data-type'), iid = b.getAttribute('data-id');
-    if (act === 'del') {
+    if (act === 'edit') {
+      editing = { type: type, id: iid };
+      pendingDelete = null;
+      var view = type === 'income' ? 'income' : type === 'expense' ? 'spending' : 'mustpay';
+      if ((location.hash || '').replace('#', '') !== view) {
+        location.hash = '#' + view;
+      } else {
+        renderAll();
+        var fh = document.querySelector('form[data-edit] h4');
+        if (fh) fh.focus();
+      }
+    } else if (act === 'cancel-edit') {
+      var f = b.closest('form[data-edit]');
+      var t = f ? f.getAttribute('data-edit') : type;
+      var i = f ? f.getAttribute('data-id') : iid;
+      editing = null;
+      renderAll();
+      focusEditButton(t, i);
+    } else if (act === 'del') {
       pendingDelete = type + ':' + iid;
       renderAll();
       var yes = document.querySelector('button[data-act="confirm-del"]');
@@ -615,6 +959,38 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     say('Backup downloaded.');
+  });
+
+  /* ---------- CSV ---------- */
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  $('btn-csv').addEventListener('click', function () {
+    var rows = [['Type', 'Date', 'Label', 'Category', 'Amount', 'Tax set aside', 'Paid months']];
+    state.income.forEach(function (e) { rows.push(['Income', e.date, e.label, '', e.amount, e.tax || 0, '']); });
+    state.expenses.forEach(function (e) { rows.push(['Spending', e.date, e.label, e.category || 'Other', e.amount, '', '']); });
+    state.mustPays.forEach(function (m) {
+      var paid = Object.keys(m.paid).sort().map(function (k) { return k + ': ' + m.paid[k]; }).join('; ');
+      rows.push(['Must-pay', '', m.name, '', m.amount, '', paid]);
+    });
+    var csv = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'safespend-entries-' + todayStr() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    say('CSV downloaded with ' + (rows.length - 1) + ' entries. It opens in Excel or Google Sheets.');
+  });
+
+  $('btn-reminder-hide').addEventListener('click', function () {
+    reminderHidden = true;
+    renderReminder();
+    say('Reminder hidden until you open the app again.');
   });
 
   var fileInput = $('restore-file');
@@ -668,13 +1044,24 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     if (name === 'settings') renderSettings();
     if (name === 'income' && !$('inc-date').value) $('inc-date').value = todayStr();
     if (name === 'spending' && !$('exp-date').value) $('exp-date').value = todayStr();
-    if (!firstRoute) { window.scrollTo(0, 0); sec.querySelector('h2').focus(); }
+    if (!firstRoute) {
+      window.scrollTo(0, 0);
+      var eh = document.querySelector('form[data-edit] h4');
+      if (editing && eh) eh.focus(); else sec.querySelector('h2').focus();
+    }
     firstRoute = false;
   }
   window.addEventListener('hashchange', route);
 
   $('exp-cat').innerHTML = CATS.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
   $('exp-cat').value = 'Other';
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="hist-range"]'), function (r) {
+    r.addEventListener('change', function () {
+      histRange = parseInt(r.value, 10) || 8;
+      renderHistory();
+      say('Showing the last ' + histRange + ' weeks.');
+    });
+  });
   $('inc-date').value = todayStr();
   $('exp-date').value = todayStr();
   document.getElementById('storage-warning').hidden = storageOk;
