@@ -1,6 +1,6 @@
 {
- "name": "SafeSpend",
- "short_name": "SafeSpend",
+ "name": "Steady Runway",
+ "short_name": "Steady Runway",
  "description": "See what is safe to spend when your income is irregular. Offline, private, free.",
  "start_url": "./",
  "scope": "./",

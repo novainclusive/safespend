@@ -1,7 +1,9 @@
-// SafeSpend service worker. Keeps the app working offline.
+// Steady Runway service worker. Keeps the app working offline.
 // Other apps share this origin (novainclusive.github.io), so this worker only touches its own caches and its own folder.
-const PREFIX = 'safespend-';
-const CACHE = PREFIX + 'v4';
+const PREFIX = 'steady-runway-';
+// The app used to be called SafeSpend; its old caches are cleared too.
+const OLDPREFIX = 'safespend-';
+const CACHE = PREFIX + 'v5';
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
@@ -11,7 +13,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => (k.startsWith(PREFIX) || k.startsWith(OLDPREFIX)) && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

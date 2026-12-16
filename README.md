@@ -1,4 +1,4 @@
-# SafeSpend
+# Steady Runway
 
 A budget planner for people with irregular income. It shows one number: how much is safe to spend this week.
 
@@ -10,7 +10,7 @@ Safe to spend this week = your balance divided by the weeks left in the current 
 
 Version 2 added spending categories with monthly totals, editing of any entry, a 4 or 8 week history chart, a forecast of how long your money lasts without new income, a tax set-aside share of each income, CSV export, search, and a weekly reminder to log spending.
 
-Version 4 makes the headline a weekly figure: the balance is spread over the weeks left in the month, and the full balance sits underneath it. In the last week of the month the weekly figure is the whole balance.
+The app was renamed from SafeSpend to Steady Runway in version 5; nothing in the stored data changed. Version 4 made the headline a weekly figure: the balance is spread over the weeks left in the month, and the full balance sits underneath it. In the last week of the month the weekly figure is the whole balance.
 
 Version 3 added:
 
@@ -23,6 +23,6 @@ Version 3 added:
 
 Older data is read on first open and left in place: version 1 under `safespend.v1`, version 2 under `safespend.v2`, the current copy under `safespend.v3`. If a new version ever fails to read, the older copy is still there.
 
-Live: https://novainclusive.github.io/safespend/
+Live: https://novainclusive.github.io/safespend/ (the app is Steady Runway; the repository and address keep their old name for now, and the storage keys below are unchanged so no data moves).
 
 Made by Nova Inclusive. See LICENSE.txt.
