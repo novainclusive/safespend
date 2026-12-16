@@ -32,3 +32,16 @@ Older data is read on first open and left in place: version 1 under `safespend.v
 Live: https://novainclusive.github.io/safespend/ (the app is Steady Runway; the repository and address keep their old name for now, and the storage keys below are unchanged so no data moves).
 
 Made by Nova Inclusive. See LICENSE.txt.
+
+## Building the Android app
+
+The APK bundles these files plus `inter-subset.woff2` inside `assets/` and serves them to a WebView from a fixed local origin, so it needs no network and holds no INTERNET permission.
+
+- Package name: `io.novainclusive.steadyrunway` (fixed; never change it, or Android treats a new build as a different app)
+- Version: `versionCode` is an integer that must go up every build (70 for 7.0, 71 for 7.1); `versionName` is the visible line (7.0, 7.1, ...)
+- Signing key: `/downloads/apk/steadyrunway-release.jks`, alias `steadyrunway`, password in `/downloads/apk/keystore-password.txt`
+- Certificate SHA-256 fingerprint: `19ca754a6f526d1f4dbf60e585e7deb9474ea689757cd0a349781b32a029adca`
+
+Every future build must reuse that key. Check it with `apksigner verify --print-certs` and compare the fingerprint above before shipping; if it does not match, the build will not install over the existing app. If the key and password file are ever lost, the only way forward is one uninstall and reinstall on her phone, which loses the app's stored data unless a backup file was made first.
+
+Build: `cd /downloads/apk && ./build.sh 70 7.0` (version code, then version name). It compiles the resources and manifest with aapt2, compiles the one Java file, dexes it with d8, aligns, and signs with the key above.
