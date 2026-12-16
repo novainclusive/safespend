@@ -2,15 +2,24 @@
 
 A budget planner for people with irregular income. It shows one number: how much is safe to spend right now.
 
-Safe to spend = income logged, minus the tax you set aside, minus spending logged, minus must-pays still unpaid this month.
+Safe to spend = income logged, minus the tax you set aside, minus spending logged, minus must-pays still unpaid this month, minus money you moved into a pot.
 
 - Works offline. Install it to the home screen from the browser menu.
 - All data stays in the browser's local storage on your device. Nothing is sent anywhere.
 - Back up and restore from Settings (JSON file), or download a CSV of your entries for Excel or Google Sheets.
 
-Version 2 adds spending categories with monthly totals, editing of any entry, a 4 or 8 week history chart, a forecast of how long your money lasts without new income, a tax set-aside share of each income, CSV export, search, and a weekly reminder to log spending.
+Version 2 added spending categories with monthly totals, editing of any entry, a 4 or 8 week history chart, a forecast of how long your money lasts without new income, a tax set-aside share of each income, CSV export, search, and a weekly reminder to log spending.
 
-Version 1 data is read on first open and kept as it was, so upgrading loses nothing.
+Version 3 adds:
+
+- Three pots on Home: must-pay bills, tax set-aside and the emergency buffer. Each shows what is in it and its target. Money in a pot is kept out of safe to spend, and you can move money in or out and change a target.
+- Calm suggestions on Home when the money covers fewer weeks than you set in Settings. They are plain next steps, not warnings.
+- Undo after a delete, for ten seconds, announced to screen readers.
+- A clear confirm question before anything is deleted, naming the entry and its amount.
+- Must-pays tick month by month, with an optional due day, so you can pay next month in advance without counting a month twice.
+- Empty states that say what each page is for and what to add first.
+
+Older data is read on first open and left in place: version 1 under `safespend.v1`, version 2 under `safespend.v2`, the current copy under `safespend.v3`. If a new version ever fails to read, the older copy is still there.
 
 Live: https://novainclusive.github.io/safespend/
 
