@@ -3,7 +3,7 @@
 const PREFIX = 'steady-runway-';
 // The app used to be called SafeSpend; its old caches are cleared too.
 const OLDPREFIX = 'safespend-';
-const CACHE = PREFIX + 'v5';
+const CACHE = PREFIX + 'v6';
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {

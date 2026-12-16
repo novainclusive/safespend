@@ -43,6 +43,10 @@ h3{margin:1.5rem 0 .5rem;font:700 1.15rem/1.3 var(--serif)}
 .big{margin:.1rem 0 .25rem;font:700 clamp(2.6rem,13vw,3.8rem)/1.05 var(--serif);word-break:break-word}
 .big.neg{color:var(--bad)}.big.pos{color:var(--good)}
 .balance{margin:.1rem 0 .35rem;font:700 1.05rem/1.3 var(--sans);font-variant-numeric:tabular-nums}
+.warn{background:#FFF1D6;border:2px solid var(--accent);border-radius:.4rem;padding:.6rem .8rem;margin:.6rem 0;font-weight:600}
+.code{margin:.5rem 0;padding:.7rem;border:2px dashed var(--ink);border-radius:.4rem;background:#fff;font:700 1.15rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all}
+.card h4{margin:0;font:700 1.1rem/1.3 var(--serif)}
+.enc-card form{margin-top:.4rem}
 .note{margin:.25rem 0;color:var(--muted);font-size:.95rem}
 dl.sum{margin:1rem 0 0;display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;border-top:2px dashed var(--ink);padding-top:.75rem}
 dl.sum dt{font-weight:600}dl.sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
@@ -50,7 +54,7 @@ dl.sum dt{font-weight:600}dl.sum dd{margin:0;text-align:right;font-variant-numer
 .bar>span{display:block;height:100%;background:var(--accent);width:0}
 label{display:block;font-weight:600;margin:.9rem 0 .25rem}
 .hint{margin:.1rem 0 .25rem;color:var(--muted);font-size:.9rem}
-input[type=text],input[type=date],input[type=number],input[type=search]{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
+input[type=text],input[type=date],input[type=number],input[type=search],input[type=password]{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
 input[type=file]{width:100%;padding:.5rem 0;font:inherit}
 select{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
 .editform{margin:0}
@@ -393,9 +397,78 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       </div>
       <p id="restore-result" tabindex="-1" hidden></p>
     </div>
+
+    <h3 id="enc-h" tabindex="-1">Encrypted backup</h3>
+    <div class="card enc-card">
+      <h4>Save an encrypted backup</h4>
+      <p style="margin-top:.5rem">This makes one password-protected file you can keep anywhere you like: your own Drive, your own email, a pen drive. The app never sends it anywhere.</p>
+      <p class="warn" id="enc-warn">If you forget this password, this backup can never be opened. The recovery code below is the only other way in, so keep it somewhere separate from the file.</p>
+      <form id="form-enc-save" novalidate>
+        <label for="enc-pw">Password (required)</label>
+        <input id="enc-pw" type="password" autocomplete="new-password" aria-describedby="enc-pw-hint">
+        <p class="hint" id="enc-pw-hint">At least 8 characters. A short phrase you will remember is better than one word.</p>
+        <label for="enc-pw2">Password again (required)</label>
+        <input id="enc-pw2" type="password" autocomplete="new-password">
+        <div class="row"><button type="submit" class="primary">Save encrypted backup</button></div>
+      </form>
+      <div id="enc-recovery" hidden>
+        <p class="note" id="enc-recovery-intro" style="margin-top:1rem"></p>
+        <p class="code" id="enc-recovery-code" tabindex="0"></p>
+        <div class="row" style="margin-top:.2rem">
+          <button type="button" class="alt" id="btn-copy-recovery">Copy recovery code</button>
+          <button type="button" class="alt" id="btn-recovery-done">I have saved it</button>
+        </div>
+        <p class="note">Keep this code somewhere separate from the backup file. Anyone with the file and this code can open it.</p>
+      </div>
+    </div>
+
+    <div class="card enc-card">
+      <h4>Restore an encrypted backup</h4>
+      <p style="margin-top:.5rem">Choose the encrypted file, then enter its password or its recovery code.</p>
+      <form id="form-enc-restore" novalidate>
+        <label for="enc-file">Encrypted backup file (required)</label>
+        <input id="enc-file" type="file" accept=".json,.srbackup,.enc,application/json">
+        <label for="enc-open">Password or recovery code (required)</label>
+        <input id="enc-open" type="password" autocomplete="off">
+        <div class="row"><button type="submit" class="primary">Restore encrypted backup</button></div>
+      </form>
+      <div id="enc-restore-confirm" hidden>
+        <p id="enc-restore-text" tabindex="-1"></p>
+        <div class="row">
+          <button type="button" class="danger" id="btn-enc-restore-yes">Replace my data</button>
+          <button type="button" class="alt" id="btn-enc-restore-no">Cancel</button>
+        </div>
+      </div>
+      <p id="enc-restore-result" tabindex="-1" hidden></p>
+    </div>
+
+    <div class="card enc-card">
+      <h4>Change the password of an encrypted backup</h4>
+      <p style="margin-top:.5rem">Choose an encrypted backup you already saved, enter its current password or recovery code, and pick a new password. The file is written again with the new password.</p>
+      <form id="form-enc-change" novalidate>
+        <label for="enc-change-file">Encrypted backup file (required)</label>
+        <input id="enc-change-file" type="file" accept=".json,.srbackup,.enc,application/json">
+        <label for="enc-old">Current password or recovery code (required)</label>
+        <input id="enc-old" type="password" autocomplete="off">
+        <label for="enc-new">New password (required)</label>
+        <input id="enc-new" type="password" autocomplete="new-password" aria-describedby="enc-new-hint">
+        <p class="hint" id="enc-new-hint">At least 8 characters.</p>
+        <label for="enc-new2">New password again (required)</label>
+        <input id="enc-new2" type="password" autocomplete="new-password">
+        <div class="row"><button type="submit" class="primary">Change the password and save again</button></div>
+      </form>
+      <p id="enc-change-result" tabindex="-1" hidden></p>
+      <div id="enc-change-done" hidden>
+        <p class="note">The new file is saved. Its recovery code is shown once:</p>
+        <p class="code" id="enc-change-code" tabindex="0"></p>
+        <div class="row" style="margin-top:.2rem"><button type="button" class="alt" id="btn-copy-recovery2">Copy recovery code</button></div>
+        <p class="note">Keep it somewhere separate from the file.</p>
+      </div>
+    </div>
+    <p class="sr" id="enc-status" role="status" aria-live="polite" aria-atomic="true"></p>
   </section>
 </main>
-<footer><div class="wrap">Steady Runway version 5. Made by Nova Inclusive.</div></footer>
+<footer><div class="wrap">Steady Runway version 6. Made by Nova Inclusive.</div></footer>
 <div id="status" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
@@ -1379,6 +1452,234 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     res.textContent = 'Backup restored. Safe to spend this week is now ' + rs(calc().safe) + '.';
     res.hidden = false; res.focus();
   });
+
+  /* ---------- encrypted backup (Web Crypto, no libraries) ---------- */
+  var ENC_FORMAT = 'steady-runway-encrypted-backup';
+  var ENC_VERSION = 1;
+  var ENC_ITER = 310000;
+  var ENC_MIN = 8;
+  var pendingEncRestore = null;
+
+  function b64(buf) {
+    var bytes = new Uint8Array(buf), out = '', chunk = 0x8000;
+    for (var i = 0; i < bytes.length; i += chunk) out += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    return btoa(out);
+  }
+  function unb64(str) {
+    var bin = atob(String(str)), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  /* Crockford style: no I, L, O or U, so a code read off paper is not ambiguous. */
+  function normRecovery(str) {
+    return String(str).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  }
+  function newRecoveryCode() {
+    var A = 'ABCDEFGHJKMNPQRSTVWXYZ23456789', b = new Uint8Array(20), out = '';
+    crypto.getRandomValues(b);
+    for (var i = 0; i < 20; i++) out += A[b[i] % A.length];
+    return out.replace(/(.{4})(?=.)/g, '$1-');
+  }
+  async function deriveAesKey(secret, salt, iter) {
+    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  /* The file holds a random data key, wrapped once with the password and once with the recovery
+     code, so either one opens it. The header carries the format, version, salt, IV and iteration
+     count so a later version can read the file. */
+  async function encryptBackup(data, password, recovery) {
+    var dek = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+    var ivData = crypto.getRandomValues(new Uint8Array(12));
+    var ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivData }, dek, new TextEncoder().encode(JSON.stringify(data)));
+    var raw = await crypto.subtle.exportKey('raw', dek);
+    var saltP = crypto.getRandomValues(new Uint8Array(16));
+    var saltR = crypto.getRandomValues(new Uint8Array(16));
+    var kp = await deriveAesKey(password, saltP, ENC_ITER);
+    var kr = await deriveAesKey(normRecovery(recovery), saltR, ENC_ITER);
+    var ivP = crypto.getRandomValues(new Uint8Array(12));
+    var ivR = crypto.getRandomValues(new Uint8Array(12));
+    var wp = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivP }, kp, raw);
+    var wr = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: ivR }, kr, raw);
+    return {
+      app: 'Steady Runway',
+      format: ENC_FORMAT,
+      v: ENC_VERSION,
+      kdf: 'PBKDF2-SHA256',
+      iterations: ENC_ITER,
+      cipher: 'AES-GCM-256',
+      salt: b64(saltP),
+      saltRecovery: b64(saltR),
+      iv: b64(ivData),
+      data: b64(ct),
+      wrappedPassword: { iv: b64(ivP), data: b64(wp) },
+      wrappedRecovery: { iv: b64(ivR), data: b64(wr) }
+    };
+  }
+  async function decryptWith(env, secret, useRecovery) {
+    var salt = unb64(useRecovery ? env.saltRecovery : env.salt);
+    var wrapped = useRecovery ? env.wrappedRecovery : env.wrappedPassword;
+    var pass = useRecovery ? normRecovery(secret) : String(secret);
+    if (!pass) throw new Error('empty');
+    var kek = await deriveAesKey(pass, salt, env.iterations);
+    var raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(wrapped.iv) }, kek, unb64(wrapped.data));
+    var dek = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(env.iv) }, dek, unb64(env.data));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  async function openEncrypted(env, secret) {
+    if (!env || env.format !== ENC_FORMAT || !env.salt || !env.data) throw new Error('format');
+    try { return await decryptWith(env, secret, false); } catch (e) { /* not the password: try the recovery code */ }
+    try { return await decryptWith(env, secret, true); } catch (e) { /* neither */ }
+    throw new Error('bad-secret');
+  }
+  function encSay(msg) {
+    var el = $('enc-status');
+    el.textContent = '';
+    setTimeout(function () { el.textContent = msg; }, 60);
+  }
+  function downloadFile(obj, name) {
+    var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function copyCode(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        encSay('Recovery code copied.');
+      }, function () {
+        encSay('Copy did not work here. Select the code and copy it yourself.');
+      });
+    } else {
+      encSay('Copy is not available here. Select the code and copy it yourself.');
+    }
+  }
+
+  $('form-enc-save').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var a = $('enc-pw'), b = $('enc-pw2'), first = null;
+    clearError(a); clearError(b);
+    if (String(a.value).length < ENC_MIN) { setError(a, 'Use at least ' + ENC_MIN + ' characters.'); first = a; }
+    if (b.value !== a.value) { setError(b, 'The two passwords are not the same.'); first = first || b; }
+    if (first) { first.focus(); encSay('The encrypted backup was not saved.'); return; }
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      var code = newRecoveryCode();
+      var env = await encryptBackup(Object.assign({ exportedAt: new Date().toISOString() }, state), a.value, code);
+      downloadFile(env, 'steady-runway-encrypted-' + todayStr() + '.json');
+      $('enc-recovery-intro').textContent = 'This is the recovery code for the file you just saved. It is shown only this once.';
+      $('enc-recovery-code').textContent = code;
+      $('enc-recovery').hidden = false;
+      a.value = ''; b.value = '';
+      $('enc-recovery-code').focus();
+      encSay('Encrypted backup saved. Your recovery code is on the screen. Keep it somewhere separate from the file.');
+    } catch (e) {
+      setError(a, 'This browser could not encrypt the backup.');
+      a.focus();
+      encSay('The encrypted backup was not saved.');
+    }
+    btn.disabled = false;
+  });
+
+  $('form-enc-restore').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var f = $('enc-file'), pw = $('enc-open'), first = null;
+    clearError(f); clearError(pw);
+    var file = f.files && f.files[0];
+    if (!file) { setError(f, 'Choose the encrypted backup file.'); first = f; }
+    if (!String(pw.value).trim()) { setError(pw, 'Enter the password or the recovery code.'); first = first || pw; }
+    if (first) { first.focus(); encSay('The backup was not opened.'); return; }
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    $('enc-restore-confirm').hidden = true;
+    pendingEncRestore = null;
+    try {
+      var env = JSON.parse(await file.text());
+      var data = await openEncrypted(env, pw.value);
+      var parsed = normalize(data);
+      if (!parsed) throw new Error('bad-data');
+      pendingEncRestore = parsed;
+      $('enc-restore-text').textContent = 'This backup has ' + parsed.income.length + ' income, ' + parsed.expenses.length + ' spending and ' + parsed.mustPays.length + ' must-pay entries. Replace all your current data with it?';
+      $('enc-restore-confirm').hidden = false;
+      $('enc-restore-text').focus();
+      encSay('Backup opened. Confirm to replace your data.');
+    } catch (e) {
+      var msg = e && e.message === 'bad-secret'
+        ? 'That password or recovery code did not open this file.'
+        : 'That file is not a Steady Runway encrypted backup, or it is damaged.';
+      setError(pw, msg);
+      pw.focus();
+      encSay(msg);
+    }
+    btn.disabled = false;
+  });
+  $('btn-enc-restore-no').addEventListener('click', function () {
+    pendingEncRestore = null;
+    $('enc-restore-confirm').hidden = true;
+    $('enc-file').focus();
+    encSay('Restore cancelled. Your data was not changed.');
+  });
+  $('btn-enc-restore-yes').addEventListener('click', function () {
+    if (!pendingEncRestore) return;
+    state = pendingEncRestore;
+    pendingEncRestore = null;
+    pendingDelete = null;
+    save(); renderAll(); renderSettings();
+    $('enc-restore-confirm').hidden = true;
+    var res = $('enc-restore-result');
+    res.textContent = 'Encrypted backup restored. Safe to spend this week is ' + rs(calc().safe / weeksLeft().weeks) + '.';
+    res.hidden = false;
+    res.focus();
+    encSay('Encrypted backup restored.');
+  });
+
+  $('form-enc-change').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var f = $('enc-change-file'), oldPw = $('enc-old'), n1 = $('enc-new'), n2 = $('enc-new2'), first = null;
+    [f, oldPw, n1, n2].forEach(clearError);
+    var file = f.files && f.files[0];
+    if (!file) { setError(f, 'Choose the encrypted backup file.'); first = f; }
+    if (!String(oldPw.value).trim()) { setError(oldPw, 'Enter the current password or recovery code.'); first = first || oldPw; }
+    if (String(n1.value).length < ENC_MIN) { setError(n1, 'Use at least ' + ENC_MIN + ' characters.'); first = first || n1; }
+    if (n2.value !== n1.value) { setError(n2, 'The two passwords are not the same.'); first = first || n2; }
+    if (first) { first.focus(); encSay('The password was not changed.'); return; }
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      var env = JSON.parse(await file.text());
+      var data = await openEncrypted(env, oldPw.value);
+      var code = newRecoveryCode();
+      var fresh = await encryptBackup(data, n1.value, code);
+      downloadFile(fresh, 'steady-runway-encrypted-' + todayStr() + '.json');
+      $('enc-change-code').textContent = code;
+      $('enc-change-done').hidden = false;
+      $('enc-change-code').focus();
+      oldPw.value = ''; n1.value = ''; n2.value = '';
+      var res = $('enc-change-result');
+      res.textContent = 'The backup was saved again with the new password.';
+      res.hidden = false;
+      encSay('Password changed and the file saved again. Its new recovery code is on the screen.');
+    } catch (e) {
+      var msg = e && e.message === 'bad-secret'
+        ? 'That password or recovery code did not open this file.'
+        : 'That file is not a Steady Runway encrypted backup, or it is damaged.';
+      setError(oldPw, msg);
+      oldPw.focus();
+      encSay(msg);
+    }
+    btn.disabled = false;
+  });
+  $('btn-copy-recovery').addEventListener('click', function () { copyCode($('enc-recovery-code').textContent); });
+  $('btn-copy-recovery2').addEventListener('click', function () { copyCode($('enc-change-code').textContent); });
+  $('btn-recovery-done').addEventListener('click', function () {
+    $('enc-recovery').hidden = true;
+    $('enc-recovery-code').textContent = '';
+    encSay('Recovery code hidden.');
+  });
+  [$('form-enc-save'), $('form-enc-restore'), $('form-enc-change')].forEach(clearOnInput);
 
   /* ---------- routing ---------- */
   var firstRoute = true;
