@@ -28,8 +28,8 @@ header.top .wrap{padding-top:.9rem;padding-bottom:.9rem}
 h1{margin:0;font:700 1.6rem/1.1 var(--serif);letter-spacing:.01em}
 .privacy{margin:.25rem 0 0;font-size:.95rem;color:#F4EFE6}
 nav.main{background:var(--paper);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
-nav.main ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr)}
-nav.main a{display:flex;align-items:center;justify-content:center;min-height:3rem;padding:.25rem .1rem;text-align:center;text-decoration:none;font-size:.9rem;font-weight:600;border-right:1px solid rgba(23,32,42,.25)}
+nav.main ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(5.2rem,1fr))}
+nav.main a{display:flex;align-items:center;justify-content:center;min-height:3rem;padding:.25rem .1rem;text-align:center;text-decoration:none;font-size:.9rem;font-weight:600;border-right:1px solid rgba(23,32,42,.25);border-bottom:1px solid rgba(23,32,42,.25)}
 nav.main li:last-child a{border-right:0}
 nav.main a[aria-current="page"]{background:var(--ink);color:var(--paper)}
 main{padding-top:1.25rem;padding-bottom:3rem}
@@ -50,6 +50,12 @@ label{display:block;font-weight:600;margin:.9rem 0 .25rem}
 .hint{margin:.1rem 0 .25rem;color:var(--muted);font-size:.9rem}
 input[type=text],input[type=date],input[type=number]{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
 input[type=file]{width:100%;padding:.5rem 0;font:inherit}
+select{width:100%;min-height:3rem;padding:.55rem .7rem;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:.4rem}
+.cats{list-style:none;margin:.5rem 0 0;padding:0}
+.cats li{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;border-bottom:1px dashed rgba(23,32,42,.3)}
+.cats li:last-child{border-bottom:0}
+.cats .cn{font-weight:600}
+.cats .ca{font-variant-numeric:tabular-nums;white-space:nowrap}
 input[aria-invalid="true"]{border-color:var(--bad);border-width:3px}
 .err{margin:.25rem 0 0;color:var(--bad);font-weight:600}
 input[type=checkbox]{width:1.6rem;height:1.6rem;accent-color:var(--ink);flex:none;margin:0}
@@ -147,8 +153,17 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       <input id="exp-label" type="text" autocomplete="off" maxlength="80">
       <label for="exp-date">Date (required)</label>
       <input id="exp-date" type="date">
+      <label for="exp-cat">Category (required)</label>
+      <select id="exp-cat"></select>
+      <p class="hint">Categories add up your spending for the month.</p>
       <div class="row"><button type="submit" class="primary">Add spending</button></div>
     </form>
+    <h3 id="exp-cats-h" tabindex="-1">This month by category</h3>
+    <div class="card">
+      <p class="note" id="exp-cats-note" style="margin-top:0"></p>
+      <ul class="cats" id="exp-cats"></ul>
+      <p class="empty" id="exp-cats-empty" hidden>No spending logged this month yet.</p>
+    </div>
     <h3 id="exp-list-h" tabindex="-1">Logged spending</h3>
     <ul class="list" id="exp-list"></ul>
     <p class="empty" id="exp-empty">No spending logged yet.</p>
@@ -216,7 +231,9 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 <script>
 (function () {
   'use strict';
-  var KEY = 'safespend.v1';
+  var KEY = 'safespend.v2';
+  var OLDKEY = 'safespend.v1';
+  var CATS = ['Food', 'Groceries', 'Transport', 'Bills', 'Health', 'Education', 'Shopping', 'Family', 'Giving', 'Other'];
   var VIEWS = ['home', 'income', 'spending', 'mustpay', 'settings'];
   var storageOk = true;
   var pendingDelete = null;
@@ -224,7 +241,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 
   /* ---------- data ---------- */
   function defaults() {
-    return { app: 'SafeSpend', v: 1, settings: { bufferMonths: 3, split: { needs: 50, flex: 30, savings: 20 } }, income: [], expenses: [], mustPays: [] };
+    return { app: 'SafeSpend', v: 2, settings: { bufferMonths: 3, split: { needs: 50, flex: 30, savings: 20 }, taxPercent: 0, weeklyReminder: true }, income: [], expenses: [], mustPays: [] };
   }
   function isNum(n) { return typeof n === 'number' && isFinite(n); }
   function isDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
@@ -242,14 +259,18 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     if (sp && isNum(sp.needs) && isNum(sp.flex) && isNum(sp.savings) && sp.needs >= 0 && sp.flex >= 0 && sp.savings >= 0 && Math.round(sp.needs + sp.flex + sp.savings) === 100) {
       out.settings.split = { needs: Math.round(sp.needs), flex: Math.round(sp.flex), savings: Math.round(sp.savings) };
     }
+    if (isNum(s.taxPercent) && s.taxPercent >= 0 && s.taxPercent <= 100) out.settings.taxPercent = round2(s.taxPercent);
+    if (typeof s.weeklyReminder === 'boolean') out.settings.weeklyReminder = s.weeklyReminder;
     d.income.forEach(function (e) {
       if (!e || !isNum(e.amount) || e.amount <= 0 || !isDate(e.date)) return;
       var split = e.split && isNum(e.split.needs) && isNum(e.split.flex) && isNum(e.split.savings) ? { needs: round2(e.split.needs), flex: round2(e.split.flex), savings: round2(e.split.savings) } : makeSplit(e.amount, out.settings.split);
-      out.income.push({ id: str(e.id, 30) || id(), amount: round2(e.amount), label: str(e.label), date: e.date, split: split });
+      var tp = isNum(e.taxPercent) && e.taxPercent >= 0 && e.taxPercent <= 100 ? round2(e.taxPercent) : out.settings.taxPercent;
+      var tx = isNum(e.tax) && e.tax >= 0 ? round2(e.tax) : round2(e.amount * tp / 100);
+      out.income.push({ id: str(e.id, 30) || id(), amount: round2(e.amount), label: str(e.label), date: e.date, split: split, taxPercent: tp, tax: tx });
     });
     d.expenses.forEach(function (e) {
       if (!e || !isNum(e.amount) || e.amount <= 0 || !isDate(e.date)) return;
-      out.expenses.push({ id: str(e.id, 30) || id(), amount: round2(e.amount), label: str(e.label), date: e.date });
+      out.expenses.push({ id: str(e.id, 30) || id(), amount: round2(e.amount), label: str(e.label), date: e.date, category: CATS.indexOf(e.category) >= 0 ? e.category : 'Other' });
     });
     d.mustPays.forEach(function (e) {
       if (!e || !isNum(e.amount) || e.amount <= 0 || !str(e.name).trim()) return;
@@ -263,20 +284,30 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   }
 
   var state = load();
+  function readKey(k) {
+    try { var raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  /* Version 1 saved under safespend.v1 without categories, tax or reminder settings.
+     Reading it into the version 2 shape keeps every entry and leaves the old copy in place as a safety net. */
   function load() {
+    var data = null, fromOld = false;
     try {
-      var raw = localStorage.getItem(KEY);
-      if (!raw) return defaults();
-      return normalize(JSON.parse(raw)) || defaults();
+      data = normalize(readKey(KEY));
+      if (!data) { data = normalize(readKey(OLDKEY)); fromOld = !!data; }
     } catch (e) {
       if (e && e.name !== 'SyntaxError') storageOk = false;
-      return defaults();
     }
+    if (!data) return defaults();
+    if (fromOld) save(data);
+    return data;
   }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; }
+  function save(data) {
+    var d = data || state;
+    try { localStorage.setItem(KEY, JSON.stringify(d)); storageOk = true; }
     catch (e) { storageOk = false; }
-    document.getElementById('storage-warning').hidden = storageOk;
+    var w = document.getElementById('storage-warning');
+    if (w) w.hidden = storageOk;
   }
 
   /* ---------- helpers ---------- */
@@ -386,9 +417,31 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     $('exp-list').innerHTML = items.map(function (e) {
       var name = (e.label || 'Spending') + ' ' + rs(e.amount);
       return '<li><div class="item-top"><span class="item-name">' + esc(e.label || 'Spending') + '</span><span class="amt">' + rs(e.amount) + '</span></div>' +
-        '<p class="meta">' + niceDate(e.date) + '</p>' +
+        '<p class="meta">' + esc(e.category || 'Other') + ' &middot; ' + niceDate(e.date) + '</p>' +
         '<div class="row">' + delControls('expense', e.id, name) + '</div></li>';
     }).join('');
+    renderCats();
+  }
+
+  function renderCats() {
+    var mk = monthKey();
+    var totals = {}, order = [], total = 0;
+    state.expenses.forEach(function (e) {
+      if (e.date.slice(0, 7) !== mk) return;
+      var c = e.category || 'Other';
+      if (!totals[c]) { totals[c] = 0; order.push(c); }
+      totals[c] = round2(totals[c] + e.amount);
+      total = round2(total + e.amount);
+    });
+    order.sort(function (a, b) { return totals[b] - totals[a] || a.localeCompare(b); });
+    $('exp-cats-empty').hidden = order.length > 0;
+    $('exp-cats').innerHTML = order.map(function (c) {
+      return '<li><span class="cn">' + esc(c) + '</span><span class="ca">' + rs(totals[c]) + '</span></li>';
+    }).join('');
+    var mname = new Date().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    $('exp-cats-note').textContent = order.length
+      ? 'Total this month: ' + rs(total) + '. Most spent first.'
+      : 'Month: ' + mname + '.';
   }
 
   function renderMustPay() {
@@ -468,7 +521,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     if (amount === null) { setError(a, 'Enter an amount, like 250 or 250.50.'); first = first || a; } else clearError(a);
     if (!validDate(d.value)) { setError(d, 'Choose a date.'); first = first || d; } else clearError(d);
     if (first) { first.focus(); return; }
-    state.expenses.push({ id: id(), amount: amount, label: $('exp-label').value.trim(), date: d.value });
+    state.expenses.push({ id: id(), amount: amount, label: $('exp-label').value.trim(), date: d.value, category: $('exp-cat').value || 'Other' });
     save(); renderAll();
     a.value = ''; $('exp-label').value = ''; d.value = todayStr();
     say('Added ' + rs(amount) + ' spending. Safe to spend is now ' + rs(calc().safe) + '.');
@@ -620,6 +673,8 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   }
   window.addEventListener('hashchange', route);
 
+  $('exp-cat').innerHTML = CATS.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+  $('exp-cat').value = 'Other';
   $('inc-date').value = todayStr();
   $('exp-date').value = todayStr();
   document.getElementById('storage-warning').hidden = storageOk;
