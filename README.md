@@ -1,8 +1,8 @@
 # SafeSpend
 
-A budget planner for people with irregular income. It shows one number: how much is safe to spend right now.
+A budget planner for people with irregular income. It shows one number: how much is safe to spend this week.
 
-Safe to spend = income logged, minus the tax you set aside, minus spending logged, minus must-pays still unpaid this month, minus money you moved into a pot.
+Safe to spend this week = your balance divided by the weeks left in the current month. Your balance = income logged, minus the tax you set aside, minus spending logged, minus must-pays still unpaid this month, minus money you moved into a pot. The full balance is shown under the weekly figure.
 
 - Works offline. Install it to the home screen from the browser menu.
 - All data stays in the browser's local storage on your device. Nothing is sent anywhere.
@@ -10,7 +10,9 @@ Safe to spend = income logged, minus the tax you set aside, minus spending logge
 
 Version 2 added spending categories with monthly totals, editing of any entry, a 4 or 8 week history chart, a forecast of how long your money lasts without new income, a tax set-aside share of each income, CSV export, search, and a weekly reminder to log spending.
 
-Version 3 adds:
+Version 4 makes the headline a weekly figure: the balance is spread over the weeks left in the month, and the full balance sits underneath it. In the last week of the month the weekly figure is the whole balance.
+
+Version 3 added:
 
 - Three pots on Home: must-pay bills, tax set-aside and the emergency buffer. Each shows what is in it and its target. Money in a pot is kept out of safe to spend, and you can move money in or out and change a target.
 - Calm suggestions on Home when the money covers fewer weeks than you set in Settings. They are plain next steps, not warnings.

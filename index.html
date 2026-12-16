@@ -42,6 +42,7 @@ h3{margin:1.5rem 0 .5rem;font:700 1.15rem/1.3 var(--serif)}
 .hero{text-align:left}
 .big{margin:.1rem 0 .25rem;font:700 clamp(2.6rem,13vw,3.8rem)/1.05 var(--serif);word-break:break-word}
 .big.neg{color:var(--bad)}.big.pos{color:var(--good)}
+.balance{margin:.1rem 0 .35rem;font:700 1.05rem/1.3 var(--sans);font-variant-numeric:tabular-nums}
 .note{margin:.25rem 0;color:var(--muted);font-size:.95rem}
 dl.sum{margin:1rem 0 0;display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;border-top:2px dashed var(--ink);padding-top:.75rem}
 dl.sum dt{font-weight:600}dl.sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
@@ -161,9 +162,10 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       <p id="reminder-text" style="margin:0"></p>
       <div class="row"><a class="btn primary" href="#spending">Log spending</a><button type="button" class="alt" id="btn-reminder-hide">Hide for now</button></div>
     </div>
-    <h2 tabindex="-1">Safe to spend</h2>
+    <h2 tabindex="-1">Safe to spend this week</h2>
     <div class="card hero">
       <p class="big" id="safe" aria-live="polite" aria-atomic="true">₹0</p>
+      <p class="balance" id="safe-balance"></p>
       <p class="note" id="safe-note"></p>
       <dl class="sum">
         <dt>Income logged</dt><dd id="s-income">₹0</dd>
@@ -172,7 +174,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
         <dt>Must-pays still unpaid</dt><dd id="s-unpaid">₹0</dd>
         <dt>Moved into pots</dt><dd id="s-pots">₹0</dd>
       </dl>
-      <p class="note">Safe to spend is income logged, minus the tax set-aside, minus what you have spent, minus must-pays not yet paid this month, minus anything you have kept in a pot.</p>
+      <p class="note">Your balance is income logged, minus the tax set-aside, minus what you have spent, minus must-pays not yet paid this month, minus anything you have kept in a pot. The weekly figure is that balance divided by the weeks left in the month.</p>
     </div>
     <h3>If no income arrives</h3>
     <div class="card">
@@ -393,7 +395,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     </div>
   </section>
 </main>
-<footer><div class="wrap">SafeSpend version 3. Made by Nova Inclusive.</div></footer>
+<footer><div class="wrap">SafeSpend version 4. Made by Nova Inclusive.</div></footer>
 <div id="status" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
@@ -567,16 +569,29 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   }
 
   /* ---------- rendering ---------- */
+  /* Weeks left in the current month, counting today. The last week is 1, never a fraction. */
+  function weeksLeft() {
+    var now = new Date();
+    var daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    var daysLeft = daysInMonth - now.getDate() + 1;
+    var weeks = Math.ceil(daysLeft / 7);
+    if (!(weeks >= 1)) weeks = 1;
+    return { daysLeft: daysLeft, weeks: weeks, month: now.toLocaleDateString('en-IN', { month: 'long' }) };
+  }
+
   function renderHome() {
     var c = calc();
+    var w = weeksLeft();
+    var weekly = round2(c.safe / w.weeks);
     var safeEl = $('safe');
-    var text = rs(c.safe);
+    var text = rs(weekly);
     if (safeEl.textContent !== text) safeEl.textContent = text;
-    safeEl.className = 'big' + (c.safe < 0 ? ' neg' : c.safe > 0 ? ' pos' : '');
+    safeEl.className = 'big' + (weekly < 0 ? ' neg' : weekly > 0 ? ' pos' : '');
+    $('safe-balance').textContent = 'Your full balance is ' + rs(c.safe) + '.';
     $('safe-note').textContent = c.safe < 0
       ? 'You are over by ' + rs(-c.safe) + '. Spending and unpaid must-pays are more than the income you have logged.'
-      : state.income.length === 0 ? 'Log your first income to see what is safe to spend.'
-      : 'This is what is left after the tax set-aside, your unpaid must-pays' + (c.movesNet > 0 ? ' and the money you moved into pots' : '') + '.';
+      : state.income.length === 0 ? 'Log your first income to see what is safe to spend each week.'
+      : 'Your balance of ' + rs(c.safe) + ' spread over the ' + (w.weeks === 1 ? 'last week' : w.weeks + ' weeks left') + ' of ' + w.month + '.';
     $('s-income').textContent = rs(c.income);
     $('s-tax').textContent = rs(c.tax);
     $('s-spent').textContent = rs(c.spent);
@@ -905,7 +920,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       until.setDate(until.getDate() + weeks * 7);
       t.textContent = 'Your money covers about ' + weeks + (weeks === 1 ? ' week' : ' weeks') + ', until about ' + until.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + '.';
     }
-    n.textContent = 'Safe to spend now is ' + rs(avail) + '. The estimate uses ' + source + '.';
+    n.textContent = 'Your balance is ' + rs(avail) + '. The estimate uses ' + source + '.';
   }
 
   /* ---------- search ---------- */
@@ -1023,7 +1038,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     state.income.push(entry);
     save(); renderAll();
     a.value = ''; $('inc-label').value = ''; d.value = todayStr();
-    say('Added ' + rs(amount) + ' income. Safe to spend is now ' + rs(calc().safe) + '.');
+    say('Added ' + rs(amount) + ' income. Safe to spend this week is now ' + rs(calc().safe) + '.');
   });
 
   $('form-expense').addEventListener('submit', function (ev) {
@@ -1036,7 +1051,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     state.expenses.push({ id: id(), amount: amount, label: $('exp-label').value.trim(), date: d.value, category: $('exp-cat').value || 'Other' });
     save(); renderAll();
     a.value = ''; $('exp-label').value = ''; d.value = todayStr();
-    say('Added ' + rs(amount) + ' spending. Safe to spend is now ' + rs(calc().safe) + '.');
+    say('Added ' + rs(amount) + ' spending. Safe to spend this week is now ' + rs(calc().safe) + '.');
   });
 
   $('form-mustpay').addEventListener('submit', function (ev) {
@@ -1054,7 +1069,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     state.mustPays.push({ id: id(), name: n.value.trim(), amount: amount, paid: {}, dueDay: day, since: monthKey() });
     save(); renderAll();
     n.value = ''; a.value = ''; dayEl.value = '';
-    say('Added must-pay ' + rs(amount) + '. Safe to spend is now ' + rs(calc().safe) + '.');
+    say('Added must-pay ' + rs(amount) + '. Safe to spend this week is now ' + rs(calc().safe) + '.');
   });
 
   $('form-settings').addEventListener('submit', function (ev) {
@@ -1106,7 +1121,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     state.moves.push({ id: id(), pot: pot, amount: dir === 'in' ? amount : -amount, date: todayStr(), note: '' });
     save(); renderAll();
     a.value = '';
-    say('Moved ' + rs(amount) + (dir === 'in' ? ' into ' : ' back out of ') + potName(pot) + '. Safe to spend is now ' + rs(calc().safe) + '.');
+    say('Moved ' + rs(amount) + (dir === 'in' ? ' into ' : ' back out of ') + potName(pot) + '. Safe to spend this week is now ' + rs(calc().safe) + '.');
   });
 
   $('form-target').addEventListener('submit', function (ev) {
@@ -1180,7 +1195,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     }
     editing = null;
     save(); renderAll();
-    say('Saved. Safe to spend is now ' + rs(calc().safe) + '.');
+    say('Saved. Safe to spend this week is now ' + rs(calc().safe) + '.');
     focusEditButton(type, iid);
   });
 
@@ -1232,7 +1247,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       h.focus();
       if (undoState) {
         showUndo(describeEntry(type, undoState.item));
-        say('Deleted ' + describeEntry(type, undoState.item) + '. Undo is available for 10 seconds. Safe to spend is now ' + rs(calc().safe) + '.');
+        say('Deleted ' + describeEntry(type, undoState.item) + '. Undo is available for 10 seconds. Safe to spend this week is now ' + rs(calc().safe) + '.');
       } else {
         say('Nothing was deleted.');
       }
@@ -1250,7 +1265,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     renderMustPay();
     var again = document.querySelector('input[data-act="paid"][data-id="' + m.id + '"]');
     if (again) again.focus();
-    say((cb.checked ? 'Marked ' + m.name + ' paid for ' + monthLabel(paidMonth) + '. ' : 'Marked ' + m.name + ' unpaid for ' + monthLabel(paidMonth) + '. ') + 'Safe to spend is now ' + rs(calc().safe) + '.');
+    say((cb.checked ? 'Marked ' + m.name + ' paid for ' + monthLabel(paidMonth) + '. ' : 'Marked ' + m.name + ' unpaid for ' + monthLabel(paidMonth) + '. ') + 'Safe to spend this week is now ' + rs(calc().safe) + '.');
   });
 
   /* ---------- undo a delete ---------- */
@@ -1281,7 +1296,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     save(); renderAll();
     var btn = document.querySelector('button[data-act="edit"][data-type="' + u.type + '"][data-id="' + u.item.id + '"]');
     if (btn) btn.focus();
-    say('Restored ' + label + '. Safe to spend is now ' + rs(calc().safe) + '.');
+    say('Restored ' + label + '. Safe to spend this week is now ' + rs(calc().safe) + '.');
   });
   $('btn-undo-dismiss').addEventListener('click', function () {
     hideUndo();
@@ -1361,7 +1376,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     save(); renderAll(); renderSettings();
     $('restore-confirm').hidden = true;
     var res = $('restore-result');
-    res.textContent = 'Backup restored. Safe to spend is now ' + rs(calc().safe) + '.';
+    res.textContent = 'Backup restored. Safe to spend this week is now ' + rs(calc().safe) + '.';
     res.hidden = false; res.focus();
   });
 

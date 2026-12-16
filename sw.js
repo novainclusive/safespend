@@ -1,7 +1,7 @@
 // SafeSpend service worker. Keeps the app working offline.
 // Other apps share this origin (novainclusive.github.io), so this worker only touches its own caches and its own folder.
 const PREFIX = 'safespend-';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
