@@ -47,6 +47,11 @@ h3{margin:1.5rem 0 .5rem;font:700 1.15rem/1.3 var(--serif)}
 .code{margin:.5rem 0;padding:.7rem;border:2px dashed var(--ink);border-radius:.4rem;background:#fff;font:700 1.15rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;overflow-wrap:anywhere;user-select:all}
 .card h4{margin:0;font:700 1.1rem/1.3 var(--serif)}
 .enc-card form{margin-top:.4rem}
+.greet{margin:0 0 .4rem;font:600 1rem/1.3 var(--sans);color:var(--muted)}
+.lock{position:fixed;inset:0;z-index:50;background:var(--paper);overflow:auto;padding:1.25rem 1rem 3rem}
+.lock-card{max-width:26rem;margin:8vh auto 0;background:var(--card);border:2px solid var(--line);border-radius:.6rem;box-shadow:5px 5px 0 var(--ink);padding:1.1rem}
+.lock-card h2{margin:0 0 .5rem;font:700 1.4rem/1.2 var(--serif)}
+.lock-card form{margin-top:.6rem}
 .note{margin:.25rem 0;color:var(--muted);font-size:.95rem}
 dl.sum{margin:1rem 0 0;display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;border-top:2px dashed var(--ink);padding-top:.75rem}
 dl.sum dt{font-weight:600}dl.sum dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
@@ -132,6 +137,43 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 </style>
 </head>
 <body>
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lock-h">
+  <div class="lock-card">
+    <h2 id="lock-h" tabindex="-1">Steady Runway is locked</h2>
+    <p style="margin-top:0">Enter your PIN to open it.</p>
+    <form id="form-unlock" novalidate>
+      <label for="lock-pin">PIN</label>
+      <input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+      <div class="row"><button type="submit" class="primary">Unlock</button></div>
+    </form>
+    <p style="margin:.9rem 0 0"><button type="button" class="alt" id="btn-forgot">Forgot PIN?</button></p>
+    <div id="lock-recovery" hidden>
+      <form id="form-recover" novalidate>
+        <label for="lock-code">Recovery code</label>
+        <input id="lock-code" type="text" autocomplete="off" spellcheck="false">
+        <p class="hint">The code you were shown when you turned the PIN on. Dashes and capital letters do not matter.</p>
+        <div class="row"><button type="submit" class="primary">Use this code</button></div>
+      </form>
+    </div>
+    <div id="lock-newpin" hidden>
+      <form id="form-newpin" novalidate>
+        <label for="lock-new">New PIN (4 to 8 digits)</label>
+        <input id="lock-new" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+        <label for="lock-new2">New PIN again</label>
+        <input id="lock-new2" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+        <div class="row"><button type="submit" class="primary">Set new PIN</button></div>
+      </form>
+      <div id="lock-code-panel" hidden>
+        <p class="note" id="lock-code-intro" style="margin-top:1rem"></p>
+        <p class="code" id="lock-code-shown" tabindex="0"></p>
+        <div class="row" style="margin-top:.2rem"><button type="button" class="alt" id="btn-copy-lock-code">Copy recovery code</button></div>
+        <p class="note">Keep it somewhere apart from the phone.</p>
+        <div class="row"><button type="button" class="primary" id="btn-lock-continue">Continue to the app</button></div>
+      </div>
+    </div>
+    <p class="sr" id="lock-status" role="status" aria-live="polite" aria-atomic="true"></p>
+  </div>
+</div>
 <header class="top">
   <div class="wrap">
     <h1>Steady Runway</h1>
@@ -166,6 +208,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       <p id="reminder-text" style="margin:0"></p>
       <div class="row"><a class="btn primary" href="#spending">Log spending</a><button type="button" class="alt" id="btn-reminder-hide">Hide for now</button></div>
     </div>
+    <p class="greet" id="greet" hidden></p>
     <h2 tabindex="-1">Safe to spend this week</h2>
     <div class="card hero">
       <p class="big" id="safe" aria-live="polite" aria-atomic="true">₹0</p>
@@ -329,7 +372,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       </table>
       <p class="empty" id="hist-empty" hidden>Nothing logged in these weeks yet.</p>
     </div>
-    <p class="note">Weeks start on Monday. Must-pays are monthly, so they are not in this weekly chart.</p>
+    <p class="note" id="hist-weeks-note">Weeks start on Monday. Must-pays are monthly, so they are not in this weekly chart.</p>
   </section>
 
   <section id="view-search" data-title="Search" hidden>
@@ -346,27 +389,54 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 
   <section id="view-settings" data-title="Settings" hidden>
     <h2 tabindex="-1">Settings</h2>
+
+    <h3 id="profile-h" tabindex="-1">Profile</h3>
+    <form id="form-profile" class="card" novalidate>
+      <p class="hint" style="margin-top:0">All of this is optional. It changes how the app looks to you and nothing else.</p>
+      <label for="pf-name">Your name (optional)</label>
+      <input id="pf-name" type="text" autocomplete="off" maxlength="40">
+      <p class="hint">Used in the greeting on Home. Leave it blank for no greeting.</p>
+      <label for="pf-currency">Currency (required)</label>
+      <select id="pf-currency"></select>
+      <p class="hint">Changes the symbol on every amount in the app.</p>
+      <label for="pf-week">Week starts on (required)</label>
+      <select id="pf-week">
+        <option value="1">Monday</option>
+        <option value="0">Sunday</option>
+      </select>
+      <p class="hint">Changes which day the weekly chart and the history weeks start on.</p>
+      <label for="pf-format">Number format (required)</label>
+      <select id="pf-format">
+        <option value="in">Indian, like 1,00,000</option>
+        <option value="intl">International, like 100,000</option>
+      </select>
+      <p class="hint">Changes how thousands are grouped on every amount.</p>
+      <div class="row"><button type="submit" class="primary">Save profile</button></div>
+      <p class="sr" id="profile-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </form>
+
+    <h3 id="money-h" tabindex="-1">Money rules</h3>
     <form id="form-settings" class="card" novalidate>
-      <h3 style="margin-top:0">Emergency buffer</h3>
+      <h4 style="margin-top:0">Emergency buffer</h4>
       <label for="set-months">Months of essential expenses (required)</label>
       <input id="set-months" type="text" inputmode="numeric" autocomplete="off">
       <p class="hint">Essential expenses are your must-pays. The default is 3 months.</p>
-      <h3>Tax set-aside</h3>
+      <h4>Tax set-aside</h4>
       <label for="set-tax">Percent of each income kept for tax (required)</label>
       <input id="set-tax" type="text" inputmode="decimal" autocomplete="off">
       <p class="hint">This share of each income is held back and is not counted as safe to spend. Enter 0 if you do not set tax aside. Entries you have already logged keep the tax they had.</p>
-      <h3>Suggestions</h3>
+      <h4>Suggestions</h4>
       <label for="set-calm">Suggest ways to stretch the money when it covers fewer than this many weeks (required)</label>
       <input id="set-calm" type="text" inputmode="numeric" autocomplete="off">
       <p class="hint">A whole number from 1 to 52. The default is 4. These are suggestions, not warnings, and you can turn them off by setting 1.</p>
-      <h3>Weekly reminder</h3>
+      <h4>Weekly reminder</h4>
       <div class="paidrow" style="margin-top:0">
         <input type="checkbox" id="set-reminder">
         <label for="set-reminder">Remind me to log spending every week</label>
       </div>
       <p class="hint">The reminder appears at the top of Home when you have not logged anything for 7 days. Steady Runway cannot send notifications while it is closed, so you see it the next time you open the app.</p>
 
-      <h3>Income split</h3>
+      <h4>Income split</h4>
       <p class="hint" id="split-hint">Each new income is divided by these percentages. They must add up to 100. Earlier entries keep the split they had.</p>
       <label for="set-needs">Needs percent (required)</label>
       <input id="set-needs" type="text" inputmode="numeric" autocomplete="off" aria-describedby="split-hint">
@@ -377,17 +447,60 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       <div class="row"><button type="submit" class="primary">Save settings</button></div>
     </form>
 
-    <h3>Backup</h3>
+    <h3 id="pin-h" tabindex="-1">Security</h3>
+    <div class="card" id="pin-card">
+      <h4 style="margin-top:0">PIN lock</h4>
+      <p style="margin-top:.5rem">A PIN hides the screen when you open the app or reload it. It does not encrypt what is stored: someone with the phone and some technical skill could still read your data. There is no account and nobody who can reset it, so the recovery code is the only way back in.</p>
+      <p id="pin-state" class="note" style="font-weight:700"></p>
+      <form id="form-pin-on" novalidate>
+        <label for="pin-new">PIN (4 to 8 digits, required)</label>
+        <input id="pin-new" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+        <label for="pin-new2">PIN again (required)</label>
+        <input id="pin-new2" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+        <div class="row"><button type="submit" class="primary">Turn on PIN lock</button></div>
+      </form>
+      <div id="pin-code-panel" hidden>
+        <p class="note" id="pin-code-intro" style="margin-top:1rem"></p>
+        <p class="code" id="pin-code-shown" tabindex="0"></p>
+        <div class="row" style="margin-top:.2rem"><button type="button" class="alt" id="btn-copy-pin-code">Copy recovery code</button></div>
+        <p class="note">This is the only way in if you forget the PIN. Keep it apart from the phone.</p>
+      </div>
+      <div id="pin-on-actions" hidden>
+        <div class="row"><button type="button" class="alt" id="btn-lock-now">Lock now</button></div>
+        <form id="form-pin-change" novalidate>
+          <h4>Change the PIN</h4>
+          <label for="pin-old">Current PIN (required)</label>
+          <input id="pin-old" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+          <label for="pin-c1">New PIN (4 to 8 digits, required)</label>
+          <input id="pin-c1" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+          <label for="pin-c2">New PIN again (required)</label>
+          <input id="pin-c2" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+          <div class="row"><button type="submit" class="alt">Change the PIN</button></div>
+        </form>
+        <form id="form-pin-off" novalidate>
+          <h4>Turn the PIN off</h4>
+          <label for="pin-off">Current PIN (required)</label>
+          <input id="pin-off" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+          <div class="row"><button type="submit" class="danger">Turn off PIN lock</button></div>
+        </form>
+      </div>
+      <p class="sr" id="pin-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </div>
+
+    
+    <h3 id="backup-h" tabindex="-1">Backup</h3>
+    
     <div class="card">
       <p style="margin-top:0">Download everything as a file you can keep.</p>
       <div class="row" style="margin-top:.5rem"><button type="button" id="btn-export">Download backup</button></div>
       <p class="hint" style="margin-top:1rem">A CSV file opens in Excel and Google Sheets, one row per entry.</p>
       <div class="row" style="margin-top:.4rem"><button type="button" id="btn-csv">Download entries as CSV</button></div>
     </div>
-    <h3 id="restore-h" tabindex="-1">Restore from backup</h3>
+    <h4 id="restore-h" tabindex="-1">Restore from backup</h4>
     <div class="card">
       <label for="restore-file" style="margin-top:0">Choose a backup file</label>
       <input id="restore-file" type="file" accept=".json,application/json">
+      <p class="hint">The JSON file you downloaded with Download backup. Restoring replaces everything currently in the app.</p>
       <div id="restore-confirm" hidden>
         <p id="restore-confirm-text" tabindex="-1"></p>
         <div class="row">
@@ -398,7 +511,8 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       <p id="restore-result" tabindex="-1" hidden></p>
     </div>
 
-    <h3 id="enc-h" tabindex="-1">Encrypted backup</h3>
+    
+    <h4 id="enc-h">Encrypted backup</h4>
     <div class="card enc-card">
       <h4>Save an encrypted backup</h4>
       <p style="margin-top:.5rem">This makes one password-protected file you can keep anywhere you like: your own Drive, your own email, a pen drive. The app never sends it anywhere.</p>
@@ -407,6 +521,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
         <label for="enc-pw">Password (required)</label>
         <input id="enc-pw" type="password" autocomplete="new-password" aria-describedby="enc-pw-hint">
         <p class="hint" id="enc-pw-hint">At least 8 characters. A short phrase you will remember is better than one word.</p>
+        <p class="hint" id="enc-pw-strength" aria-live="polite"></p>
         <label for="enc-pw2">Password again (required)</label>
         <input id="enc-pw2" type="password" autocomplete="new-password">
         <div class="row"><button type="submit" class="primary">Save encrypted backup</button></div>
@@ -424,7 +539,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 
     <div class="card enc-card">
       <h4>Restore an encrypted backup</h4>
-      <p style="margin-top:.5rem">Choose the encrypted file, then enter its password or its recovery code.</p>
+      <p class="hint" style="margin-top:.5rem">Choose the encrypted file, then enter its password or its recovery code. Either one opens it.</p>
       <form id="form-enc-restore" novalidate>
         <label for="enc-file">Encrypted backup file (required)</label>
         <input id="enc-file" type="file" accept=".json,.srbackup,.enc,application/json">
@@ -444,7 +559,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 
     <div class="card enc-card">
       <h4>Change the password of an encrypted backup</h4>
-      <p style="margin-top:.5rem">Choose an encrypted backup you already saved, enter its current password or recovery code, and pick a new password. The file is written again with the new password.</p>
+      <p class="hint" style="margin-top:.5rem">Choose an encrypted backup you already saved, enter its current password or recovery code, and pick a new password. The file is written again with the new password and a new recovery code.</p>
       <form id="form-enc-change" novalidate>
         <label for="enc-change-file">Encrypted backup file (required)</label>
         <input id="enc-change-file" type="file" accept=".json,.srbackup,.enc,application/json">
@@ -453,6 +568,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
         <label for="enc-new">New password (required)</label>
         <input id="enc-new" type="password" autocomplete="new-password" aria-describedby="enc-new-hint">
         <p class="hint" id="enc-new-hint">At least 8 characters.</p>
+        <p class="hint" id="enc-new-strength" aria-live="polite"></p>
         <label for="enc-new2">New password again (required)</label>
         <input id="enc-new2" type="password" autocomplete="new-password">
         <div class="row"><button type="submit" class="primary">Change the password and save again</button></div>
@@ -466,6 +582,31 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       </div>
     </div>
     <p class="sr" id="enc-status" role="status" aria-live="polite" aria-atomic="true"></p>
+  
+    <h3 id="data-h" tabindex="-1">Data</h3>
+    <div class="card" id="data-card">
+      <h4 style="margin-top:0">Delete all data</h4>
+      <p class="note">This removes everything Steady Runway has stored on this phone. A backup file you already saved somewhere else is not touched.</p>
+      <div class="row"><button type="button" class="danger" id="btn-delete-all">Delete all data</button></div>
+      <div id="del-step1" hidden>
+        <p id="del-q1" tabindex="-1">Delete everything this app has stored on this phone?</p>
+        <div class="row"><button type="button" class="danger" id="btn-del-yes">Yes, continue</button><button type="button" class="alt" id="btn-del-no">Cancel</button></div>
+      </div>
+      <div id="del-step2" hidden>
+        <p id="del-q2" tabindex="-1"></p>
+        <div class="row"><button type="button" class="danger" id="btn-del-final">Delete everything now</button><button type="button" class="alt" id="btn-del-keep">Keep my data</button></div>
+      </div>
+      <p id="del-result" tabindex="-1" hidden></p>
+      <p class="sr" id="data-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </div>
+
+    <h3 id="about-h" tabindex="-1">About</h3>
+    <div class="card" id="about-card">
+      <h4 style="margin-top:0">Steady Runway</h4>
+      <p class="note" id="about-version"></p>
+      <p class="note">Made by Nova Inclusive.</p>
+      <p class="note">Your data stays on this phone. There is no account and no server.</p>
+    </div>
   </section>
 </main>
 <footer><div class="wrap">Steady Runway version 6. Made by Nova Inclusive.</div></footer>
@@ -478,6 +619,10 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   var OLDKEY = 'safespend.v2';
   var OLDKEY1 = 'safespend.v1';
   var CATS = ['Food', 'Groceries', 'Transport', 'Bills', 'Health', 'Education', 'Shopping', 'Family', 'Giving', 'Other'];
+  var CURRENCIES = {
+    INR: '\u20B9', USD: '$', EUR: '\u20AC', GBP: '\u00A3', AED: 'AED ', AUD: 'A$', CAD: 'C$',
+    SGD: 'S$', JPY: '\u00A5', BDT: '\u09F3', PKR: 'Rs ', LKR: 'Rs ', NPR: 'Rs '
+  };
   var VIEWS = ['home', 'income', 'spending', 'mustpay', 'history', 'search', 'settings'];
   var storageOk = true;
   var pendingDelete = null;
@@ -493,7 +638,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   function defaults() {
     return {
       app: 'Steady Runway', v: 3,
-      settings: { bufferMonths: 3, split: { needs: 50, flex: 30, savings: 20 }, taxPercent: 0, weeklyReminder: true, calmWeeks: 4 },
+      settings: { bufferMonths: 3, split: { needs: 50, flex: 30, savings: 20 }, taxPercent: 0, weeklyReminder: true, calmWeeks: 4, lock: null, profile: { name: '', currency: 'INR', weekStart: 1, numberFormat: 'in' } },
       income: [], expenses: [], mustPays: [],
       pots: { mustpay: { target: null }, tax: { target: null }, buffer: { target: null } },
       moves: []
@@ -518,6 +663,22 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     if (isNum(s.taxPercent) && s.taxPercent >= 0 && s.taxPercent <= 100) out.settings.taxPercent = round2(s.taxPercent);
     if (typeof s.weeklyReminder === 'boolean') out.settings.weeklyReminder = s.weeklyReminder;
     if (isNum(s.calmWeeks) && s.calmWeeks >= 1 && s.calmWeeks <= 52) out.settings.calmWeeks = Math.round(s.calmWeeks);
+    var pr = s.profile;
+    if (pr && typeof pr === 'object') {
+      out.settings.profile.name = str(pr.name, 40).trim();
+      if (Object.prototype.hasOwnProperty.call(CURRENCIES, pr.currency)) out.settings.profile.currency = pr.currency;
+      if (pr.weekStart === 0 || pr.weekStart === 1) out.settings.profile.weekStart = pr.weekStart;
+      if (pr.numberFormat === 'intl' || pr.numberFormat === 'in') out.settings.profile.numberFormat = pr.numberFormat;
+    }
+    var lk = s.lock;
+    if (lk && lk.on === true && typeof lk.pinSalt === 'string' && typeof lk.pinHash === 'string' && isNum(lk.iter) &&
+        typeof lk.codeSalt === 'string' && typeof lk.codeHash === 'string' && isNum(lk.codeIter)) {
+      out.settings.lock = {
+        on: true,
+        pinSalt: str(lk.pinSalt, 80), pinHash: str(lk.pinHash, 80), iter: Math.round(lk.iter),
+        codeSalt: str(lk.codeSalt, 80), codeHash: str(lk.codeHash, 80), codeIter: Math.round(lk.codeIter)
+      };
+    }
     d.income.forEach(function (e) {
       if (!e || !isNum(e.amount) || e.amount <= 0 || !isDate(e.date)) return;
       var split = e.split && isNum(e.split.needs) && isNum(e.split.flex) && isNum(e.split.savings) ? { needs: round2(e.split.needs), flex: round2(e.split.flex), savings: round2(e.split.savings) } : makeSplit(e.amount, out.settings.split);
@@ -585,8 +746,15 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   }
 
   /* ---------- helpers ---------- */
-  var nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
-  function rs(n) { var neg = n < -0.004; return (neg ? '\u2212' : '') + '\u20B9' + (function(a){return a % 1 ? a.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}) : nf.format(a);})(Math.abs(round2(n))); }
+  function profile() { return state.settings.profile; }
+  function rs(n) {
+    var p = profile();
+    var locale = p.numberFormat === 'intl' ? 'en-US' : 'en-IN';
+    var symbol = CURRENCIES[p.currency] || '\u20B9';
+    var a = Math.abs(round2(n));
+    var body = a % 1 ? a.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : a.toLocaleString(locale);
+    return (n < -0.004 ? '\u2212' : '') + symbol + body;
+  }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -661,6 +829,9 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     if (safeEl.textContent !== text) safeEl.textContent = text;
     safeEl.className = 'big' + (weekly < 0 ? ' neg' : weekly > 0 ? ' pos' : '');
     $('safe-balance').textContent = 'Your full balance is ' + rs(c.safe) + '.';
+    var nm = profile().name;
+    $('greet').textContent = nm ? 'Hello, ' + nm + '.' : '';
+    $('greet').hidden = !nm;
     $('safe-note').textContent = c.safe < 0
       ? 'You are over by ' + rs(-c.safe) + '. Spending and unpaid must-pays are more than the income you have logged.'
       : state.income.length === 0 ? 'Log your first income to see what is safe to spend each week.'
@@ -852,7 +1023,8 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function weekStart(d) {
     var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+    var first = profile().weekStart === 0 ? 0 : 1;
+    x.setDate(x.getDate() - ((x.getDay() - first + 7) % 7));
     return x;
   }
   function renderHistory() {
@@ -888,6 +1060,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
       var pct = max > 0 ? Math.round(w.spend / max * 100) : 0;
       return '<li><span class="cw">' + label(w) + '</span><span class="cb"><span style="width:' + pct + '%"></span></span><span class="cv">' + rs(w.spend) + '</span></li>';
     }).join('');
+    $('hist-weeks-note').textContent = 'Weeks start on ' + (profile().weekStart === 0 ? 'Sunday' : 'Monday') + '. Must-pays are monthly, so they are not in this weekly chart.';
     $('hist-empty').hidden = any;
     $('hist-chart-h').hidden = !any;
     $('hist-note').textContent = any
@@ -1063,10 +1236,38 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     $('set-tax').value = state.settings.taxPercent;
     $('set-reminder').checked = state.settings.weeklyReminder !== false;
     $('set-calm').value = state.settings.calmWeeks || 4;
+    renderLockCard();
     $('set-needs').value = state.settings.split.needs;
     $('set-flex').value = state.settings.split.flex;
     $('set-savings').value = state.settings.split.savings;
+    renderProfile();
   }
+
+  function renderProfile() {
+    var p = profile();
+    $('pf-name').value = p.name || '';
+    if (!$('pf-currency').options.length) {
+      $('pf-currency').innerHTML = Object.keys(CURRENCIES).map(function (k) {
+        return '<option value="' + k + '">' + k + ' (' + CURRENCIES[k].trim() + ')</option>';
+      }).join('');
+    }
+    $('pf-currency').value = p.currency;
+    $('pf-week').value = String(p.weekStart === 0 ? 0 : 1);
+    $('pf-format').value = p.numberFormat === 'intl' ? 'intl' : 'in';
+  }
+
+  $('form-profile').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nm = $('pf-name').value.trim().slice(0, 40);
+    var cur = $('pf-currency').value;
+    var wk = parseInt($('pf-week').value, 10) === 0 ? 0 : 1;
+    var fmt = $('pf-format').value === 'intl' ? 'intl' : 'in';
+    state.settings.profile = { name: nm, currency: CURRENCIES[cur] ? cur : 'INR', weekStart: wk, numberFormat: fmt };
+    save(); renderAll(); renderProfile();
+    var st = $('profile-status');
+    st.textContent = '';
+    setTimeout(function () { st.textContent = 'Profile saved.'; }, 60);
+  });
 
   function renderAll() { renderHome(); renderIncome(); renderSpending(); renderMustPay(); renderHistory(); renderSearch(); }
 
@@ -1454,6 +1655,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   });
 
   /* ---------- encrypted backup (Web Crypto, no libraries) ---------- */
+  var VERSION = '7';
   var ENC_FORMAT = 'steady-runway-encrypted-backup';
   var ENC_VERSION = 1;
   var ENC_ITER = 310000;
@@ -1545,15 +1747,37 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
-  function copyCode(text) {
+  function strengthOf(pw) {
+    var s = String(pw || '');
+    if (!s) return '';
+    var score = 0;
+    if (s.length >= 8) score++;
+    if (s.length >= 12) score++;
+    if (s.length >= 16) score++;
+    if (/[a-z]/.test(s) && /[A-Z]/.test(s)) score++;
+    if (/\d/.test(s)) score++;
+    if (/[^A-Za-z0-9]/.test(s)) score++;
+    if (/^(.)\1+$/.test(s)) score = 0;
+    var word = score <= 1 ? 'weak' : score <= 3 ? 'fair' : score <= 4 ? 'good' : 'strong';
+    return 'Strength: ' + word + (word === 'weak' ? '. Make it longer, or add a few unrelated words.' : '.');
+  }
+  function showStrength(input, out) {
+    out.textContent = strengthOf(input.value);
+  }
+  $('enc-pw').addEventListener('input', function () { showStrength($('enc-pw'), $('enc-pw-strength')); });
+  $('enc-new').addEventListener('input', function () { showStrength($('enc-new'), $('enc-new-strength')); });
+
+  function copyCode(text, statusEl) {
+    var el = statusEl || $('enc-status');
+    function tell(msg) { el.textContent = ''; setTimeout(function () { el.textContent = msg; }, 60); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        encSay('Recovery code copied.');
+        tell('Recovery code copied.');
       }, function () {
-        encSay('Copy did not work here. Select the code and copy it yourself.');
+        tell('Copy did not work here. Select the code and copy it yourself.');
       });
     } else {
-      encSay('Copy is not available here. Select the code and copy it yourself.');
+      tell('Copy is not available here. Select the code and copy it yourself.');
     }
   }
 
@@ -1681,6 +1905,293 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   });
   [$('form-enc-save'), $('form-enc-restore'), $('form-enc-change')].forEach(clearOnInput);
 
+  /* ---------- PIN lock ---------- */
+  var locked = false;
+
+  function pinOk(v) { return /^\d{4,8}$/.test(String(v)); }
+  async function pbkdf2b64(secret, salt, iter) {
+    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(secret)), 'PBKDF2', false, ['deriveBits']);
+    var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, base, 256);
+    return b64(bits);
+  }
+  async function setLock(pin, code) {
+    var iter = ENC_ITER;
+    var saltP = crypto.getRandomValues(new Uint8Array(16));
+    var saltC = crypto.getRandomValues(new Uint8Array(16));
+    var pinHash = await pbkdf2b64(pin, saltP, iter);
+    var codeHash = await pbkdf2b64(normRecovery(code), saltC, iter);
+    state.settings.lock = { on: true, pinSalt: b64(saltP), pinHash: pinHash, iter: iter, codeSalt: b64(saltC), codeHash: codeHash, codeIter: iter };
+    save();
+  }
+  async function checkPin(pin) {
+    var lk = state.settings.lock;
+    if (!lk || !lk.on) return true;
+    if (!pinOk(pin)) return false;
+    var h = await pbkdf2b64(pin, unb64(lk.pinSalt), lk.iter);
+    return h === lk.pinHash;
+  }
+  async function checkLockCode(code) {
+    var lk = state.settings.lock;
+    if (!lk || !lk.on) return true;
+    var c = normRecovery(code);
+    if (c.length < 10) return false;
+    var h = await pbkdf2b64(c, unb64(lk.codeSalt), lk.codeIter);
+    return h === lk.codeHash;
+  }
+  function lockSay(msg) {
+    var el = $('lock-status');
+    el.textContent = '';
+    setTimeout(function () { el.textContent = msg; }, 60);
+  }
+  function pinSay(msg) {
+    var el = $('pin-status');
+    el.textContent = '';
+    setTimeout(function () { el.textContent = msg; }, 60);
+  }
+  function lockContent(on) {
+    ['header.top', 'nav.main', 'main', 'footer'].forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (!el) return;
+      if (on) { el.setAttribute('aria-hidden', 'true'); el.setAttribute('inert', ''); }
+      else { el.removeAttribute('aria-hidden'); el.removeAttribute('inert'); }
+    });
+  }
+  function showLock() {
+    if (!(state.settings.lock && state.settings.lock.on)) return;
+    locked = true;
+    $('lock').hidden = false;
+    lockContent(true);
+    $('lock-recovery').hidden = true;
+    $('lock-newpin').hidden = true;
+    $('lock-code-panel').hidden = true;
+    $('lock-pin').value = '';
+    $('lock-code').value = '';
+    $('lock-new').value = '';
+    $('lock-new2').value = '';
+    clearError($('lock-pin')); clearError($('lock-code'));
+    clearError($('lock-new')); clearError($('lock-new2'));
+    $('lock-h').focus();
+    setTimeout(function () { $('lock-pin').focus(); }, 60);
+    lockSay('Locked. Enter your PIN.');
+  }
+  function hideLock() {
+    locked = false;
+    $('lock').hidden = true;
+    lockContent(false);
+    var h = document.querySelector('#view-' + ((location.hash || '').replace('#', '') || 'home') + ' h2');
+    if (h) h.focus();
+  }
+  function renderLockCard() {
+    var on = !!(state.settings.lock && state.settings.lock.on);
+    $('pin-state').textContent = on ? 'PIN lock is on.' : 'PIN lock is off.';
+    $('form-pin-on').hidden = on;
+    $('pin-on-actions').hidden = !on;
+    if (!on) { $('pin-code-panel').hidden = true; $('pin-code-shown').textContent = ''; }
+  }
+
+  $('form-unlock').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var el = $('lock-pin');
+    clearError(el);
+    if (!pinOk(el.value)) { setError(el, 'Enter your 4 to 8 digit PIN.'); el.focus(); lockSay('The app is still locked.'); return; }
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    var ok = await checkPin(el.value);
+    btn.disabled = false;
+    if (!ok) {
+      el.value = '';
+      setError(el, 'That PIN did not match. Try again, or use the recovery code.');
+      el.focus();
+      lockSay('That PIN did not match. The app is still locked.');
+      return;
+    }
+    hideLock();
+    say('Unlocked.');
+  });
+
+  $('btn-forgot').addEventListener('click', function () {
+    $('lock-recovery').hidden = false;
+    $('lock-newpin').hidden = true;
+    $('lock-code').value = '';
+    clearError($('lock-code'));
+    $('lock-code').focus();
+    lockSay('Enter the recovery code you were shown when you turned the PIN on.');
+  });
+
+  $('form-recover').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var el = $('lock-code');
+    clearError(el);
+    if (!String(el.value).trim()) { setError(el, 'Enter the recovery code.'); el.focus(); return; }
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    var ok = await checkLockCode(el.value);
+    btn.disabled = false;
+    if (!ok) {
+      setError(el, 'That code did not match.');
+      el.focus();
+      lockSay('That recovery code did not match.');
+      return;
+    }
+    $('lock-recovery').hidden = true;
+    $('lock-newpin').hidden = false;
+    $('lock-new').value = '';
+    $('lock-new2').value = '';
+    $('lock-new').focus();
+    lockSay('Code accepted. Choose a new PIN.');
+  });
+
+  $('form-newpin').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var a = $('lock-new'), b = $('lock-new2'), first = null;
+    clearError(a); clearError(b);
+    if (!pinOk(a.value)) { setError(a, 'Use 4 to 8 digits.'); first = a; }
+    if (b.value !== a.value) { setError(b, 'The two PINs are not the same.'); first = first || b; }
+    if (first) { first.focus(); return; }
+    var code = newRecoveryCode();
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    await setLock(a.value, code);
+    btn.disabled = false;
+    $('form-newpin').hidden = true;
+    $('lock-code-intro').textContent = 'Your new PIN is set. This is its recovery code, shown only this once.';
+    $('lock-code-shown').textContent = code;
+    $('lock-code-panel').hidden = false;
+    $('lock-code-shown').focus();
+    lockSay('New PIN set. Your recovery code is on the screen.');
+  });
+  $('btn-lock-continue').addEventListener('click', function () {
+    $('form-newpin').hidden = false;
+    hideLock();
+    say('PIN set. The app is open.');
+  });
+  $('btn-copy-lock-code').addEventListener('click', function () { copyCode($('lock-code-shown').textContent, $('lock-status')); });
+
+  $('form-pin-on').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var a = $('pin-new'), b = $('pin-new2'), first = null;
+    clearError(a); clearError(b);
+    if (!pinOk(a.value)) { setError(a, 'Use 4 to 8 digits.'); first = a; }
+    if (b.value !== a.value) { setError(b, 'The two PINs are not the same.'); first = first || b; }
+    if (first) { first.focus(); pinSay('PIN lock was not turned on.'); return; }
+    var code = newRecoveryCode();
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    await setLock(a.value, code);
+    btn.disabled = false;
+    a.value = ''; b.value = '';
+    renderLockCard();
+    $('pin-code-intro').textContent = 'PIN lock is on. This is the recovery code for it, shown only this once.';
+    $('pin-code-shown').textContent = code;
+    $('pin-code-panel').hidden = false;
+    $('pin-code-shown').focus();
+    pinSay('PIN lock is on. Your recovery code is on the screen. Keep it apart from the phone.');
+  });
+
+  $('form-pin-change').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var oldP = $('pin-old'), a = $('pin-c1'), b = $('pin-c2'), first = null;
+    [oldP, a, b].forEach(clearError);
+    if (!pinOk(oldP.value)) { setError(oldP, 'Enter your current PIN.'); first = oldP; }
+    if (!pinOk(a.value)) { setError(a, 'Use 4 to 8 digits.'); first = first || a; }
+    if (b.value !== a.value) { setError(b, 'The two PINs are not the same.'); first = first || b; }
+    if (first) { first.focus(); return; }
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    var ok = await checkPin(oldP.value);
+    if (!ok) { btn.disabled = false; setError(oldP, 'That PIN did not match.'); oldP.focus(); pinSay('The PIN was not changed.'); return; }
+    var code = newRecoveryCode();
+    await setLock(a.value, code);
+    btn.disabled = false;
+    oldP.value = ''; a.value = ''; b.value = '';
+    renderLockCard();
+    $('pin-code-intro').textContent = 'Your PIN is changed. This is its new recovery code, shown only this once.';
+    $('pin-code-shown').textContent = code;
+    $('pin-code-panel').hidden = false;
+    $('pin-code-shown').focus();
+    pinSay('PIN changed. The new recovery code is on the screen.');
+  });
+
+  $('form-pin-off').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var el = $('pin-off');
+    clearError(el);
+    if (!pinOk(el.value)) { setError(el, 'Enter your current PIN.'); el.focus(); return; }
+    var btn = ev.target.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    var ok = await checkPin(el.value);
+    btn.disabled = false;
+    if (!ok) { setError(el, 'That PIN did not match.'); el.focus(); pinSay('PIN lock is still on.'); return; }
+    state.settings.lock = null;
+    save();
+    el.value = '';
+    renderLockCard();
+    pinSay('PIN lock is off.');
+  });
+
+  $('btn-lock-now').addEventListener('click', function () {
+    showLock();
+  });
+  $('btn-copy-pin-code').addEventListener('click', function () { copyCode($('pin-code-shown').textContent, $('pin-status')); });
+  [$('form-pin-on'), $('form-pin-change'), $('form-pin-off'), $('form-profile')].forEach(clearOnInput);
+
+  /* ---------- delete all data ---------- */
+  function dataSay(msg) {
+    var el = $('data-status');
+    el.textContent = '';
+    setTimeout(function () { el.textContent = msg; }, 60);
+  }
+  function dataCounts() {
+    return state.income.length + ' income, ' + state.expenses.length + ' spending and ' + state.mustPays.length + ' must-pay entries';
+  }
+  $('btn-delete-all').addEventListener('click', function () {
+    $('del-step1').hidden = false;
+    $('del-step2').hidden = true;
+    $('del-result').hidden = true;
+    $('del-q1').focus();
+    dataSay('Delete all data. Confirm twice before anything is removed.');
+  });
+  $('btn-del-no').addEventListener('click', function () {
+    $('del-step1').hidden = true;
+    $('btn-delete-all').focus();
+    dataSay('Nothing was deleted.');
+  });
+  $('btn-del-yes').addEventListener('click', function () {
+    $('del-step1').hidden = true;
+    $('del-step2').hidden = false;
+    var lockOn = !!(state.settings.lock && state.settings.lock.on);
+    $('del-q2').textContent = 'This will remove ' + dataCounts() + ', your pots and the money moved into them, your settings' +
+      (lockOn ? ', your PIN lock and its recovery code' : '') +
+      ', and every older copy this app kept on this phone. This cannot be undone. A backup file you saved somewhere else stays where it is.';
+    $('del-q2').focus();
+    dataSay('Last check. This cannot be undone.');
+  });
+  $('btn-del-keep').addEventListener('click', function () {
+    $('del-step2').hidden = true;
+    $('btn-delete-all').focus();
+    dataSay('Nothing was deleted.');
+  });
+  $('btn-del-final').addEventListener('click', function () {
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(OLDKEY);
+      localStorage.removeItem(OLDKEY1);
+    } catch (e) { /* storage blocked: nothing to remove */ }
+    state = defaults();
+    locked = false;
+    $('lock').hidden = true;
+    lockContent(false);
+    save();
+    renderAll();
+    renderSettings();
+    $('del-step2').hidden = true;
+    var res = $('del-result');
+    res.textContent = 'Everything was deleted. The app is empty and ready to start again.';
+    res.hidden = false;
+    res.focus();
+    dataSay('All data was deleted.');
+  });
+
   /* ---------- routing ---------- */
   var firstRoute = true;
   function route() {
@@ -1699,7 +2210,7 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     if (name === 'settings') renderSettings();
     if (name === 'income' && !$('inc-date').value) $('inc-date').value = todayStr();
     if (name === 'spending' && !$('exp-date').value) $('exp-date').value = todayStr();
-    if (!firstRoute) {
+    if (!firstRoute && !locked) {
       window.scrollTo(0, 0);
       var eh = document.querySelector('form[data-edit] h4');
       if (editing && eh) eh.focus(); else sec.querySelector('h2').focus();
@@ -1730,7 +2241,10 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   $('inc-date').value = todayStr();
   $('exp-date').value = todayStr();
   document.getElementById('storage-warning').hidden = storageOk;
+  document.querySelector('footer .wrap').textContent = 'Steady Runway version ' + VERSION + '. Made by Nova Inclusive.';
+  $('about-version').textContent = 'Version ' + VERSION + '.';
   route();
+  if (state.settings.lock && state.settings.lock.on) showLock();
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
