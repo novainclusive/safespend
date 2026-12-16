@@ -97,6 +97,10 @@ ul.list>li{background:var(--card);border:2px solid var(--line);border-radius:.5r
 .paidrow label{margin:0;font-weight:600}
 .empty{margin:0;color:var(--muted)}
 .banner{background:#FFF1D6;border:2px solid var(--accent);border-radius:.4rem;padding:.6rem .8rem;margin:0 0 1rem}
+.confirmdel{border-top:2px dashed var(--line);margin-top:.75rem;padding-top:.6rem}
+.confirmq{margin:0;font-weight:700}
+.undo{border:2px solid var(--ink);background:var(--card);border-radius:.4rem;padding:.6rem .8rem;margin:0 0 1rem}
+.undo p{margin:0}
 [hidden]{display:none!important}
 footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);font-size:.9rem}
 @media (prefers-reduced-motion:no-preference){.bar>span{transition:width .4s ease}}
@@ -124,6 +128,13 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   </div>
 </nav>
 <main class="wrap" id="main">
+  <div class="undo" id="undo-box" hidden>
+    <p id="undo-text"></p>
+    <div class="row">
+      <button type="button" class="primary" id="btn-undo">Undo delete</button>
+      <button type="button" class="alt" id="btn-undo-dismiss">Dismiss</button>
+    </div>
+  </div>
   <p class="banner" id="storage-warning" hidden>This browser is blocking storage, so your entries will be lost when you close the page. Check that private browsing is off.</p>
 
   <section id="view-home" data-title="Home" hidden>
@@ -321,6 +332,8 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   var histRange = 8;
   var reminderHidden = false;
   var pendingRestore = null;
+  var undoState = null;
+  var undoTimer = null;
 
   /* ---------- data ---------- */
   function defaults() {
@@ -512,6 +525,16 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
 
   function rowFor(type, item, nameForSr, body) {
     if (editing && editing.type === type && editing.id === item.id) return '<li>' + editForm(type, item) + '</li>';
+    if (pendingDelete === type + ':' + item.id) {
+      var q = 'cdq-' + type + '-' + item.id;
+      return '<li>' + body +
+        '<div class="confirmdel">' +
+        '<p class="confirmq" id="' + esc(q) + '">Delete ' + esc(nameForSr) + '?</p>' +
+        '<div class="row">' +
+        '<button type="button" class="danger" data-act="confirm-del" data-type="' + type + '" data-id="' + esc(item.id) + '" aria-describedby="' + esc(q) + '">Yes, delete<span class="sr"> ' + esc(nameForSr) + '</span></button>' +
+        '<button type="button" class="alt" data-act="cancel-del" data-type="' + type + '" data-id="' + esc(item.id) + '">Keep it<span class="sr"> ' + esc(nameForSr) + '</span></button>' +
+        '</div></div></li>';
+    }
     return '<li>' + body + '<div class="row">' + rowControls(type, item, nameForSr) + '</div></li>';
   }
 
@@ -521,11 +544,6 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
   }
 
   function delControls(type, itemId, nameForSr) {
-    var base = type + ':' + itemId;
-    if (pendingDelete === base) {
-      return '<button type="button" class="danger" data-act="confirm-del" data-type="' + type + '" data-id="' + esc(itemId) + '">Yes, delete<span class="sr"> ' + esc(nameForSr) + '</span></button>' +
-             '<button type="button" class="alt" data-act="cancel-del" data-type="' + type + '" data-id="' + esc(itemId) + '">Cancel<span class="sr"> deleting ' + esc(nameForSr) + '</span></button>';
-    }
     return '<button type="button" class="alt" data-act="del" data-type="' + type + '" data-id="' + esc(itemId) + '">Delete<span class="sr"> ' + esc(nameForSr) + '</span></button>';
   }
 
@@ -929,12 +947,21 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     } else if (act === 'confirm-del') {
       var list = listFor(type);
       var idx = list.findIndex(function (x) { return x.id === iid; });
-      if (idx >= 0) list.splice(idx, 1);
+      if (idx >= 0) {
+        var removed = list[idx];
+        undoState = { type: type, index: idx, item: JSON.parse(JSON.stringify(removed)) };
+        list.splice(idx, 1);
+      }
       pendingDelete = null;
       save(); renderAll();
       var h = type === 'income' ? $('inc-list-h') : type === 'expense' ? $('exp-list-h') : $('mp-list-h');
       h.focus();
-      say('Deleted. Safe to spend is now ' + rs(calc().safe) + '.');
+      if (undoState) {
+        showUndo(describeEntry(type, undoState.item));
+        say('Deleted ' + describeEntry(type, undoState.item) + '. Undo is available for 10 seconds. Safe to spend is now ' + rs(calc().safe) + '.');
+      } else {
+        say('Nothing was deleted.');
+      }
     }
   });
   document.addEventListener('change', function (ev) {
@@ -948,6 +975,41 @@ footer{border-top:2px solid var(--line);padding:1rem 0 2rem;color:var(--muted);f
     var c = calc();
     $('mp-total').textContent = rs(c.unpaid) + ' still to pay this month, out of ' + rs(c.monthly) + '.';
     say('Safe to spend is now ' + rs(c.safe) + '.');
+  });
+
+  /* ---------- undo a delete ---------- */
+  function describeEntry(type, item) {
+    if (type === 'mustpay') return item.name + ' ' + rs(item.amount);
+    return (item.label || (type === 'income' ? 'Income' : 'Spending')) + ' ' + rs(item.amount);
+  }
+  function showUndo(text) {
+    $('undo-text').textContent = text + ' was deleted. You can put it back.';
+    $('undo-box').hidden = false;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 10000);
+  }
+  function hideUndo() {
+    clearTimeout(undoTimer);
+    undoTimer = null;
+    undoState = null;
+    $('undo-box').hidden = true;
+  }
+  $('btn-undo').addEventListener('click', function () {
+    if (!undoState) return;
+    var u = undoState;
+    var list = listFor(u.type);
+    var at = Math.min(u.index, list.length);
+    list.splice(at, 0, u.item);
+    var label = describeEntry(u.type, u.item);
+    hideUndo();
+    save(); renderAll();
+    var btn = document.querySelector('button[data-act="edit"][data-type="' + u.type + '"][data-id="' + u.item.id + '"]');
+    if (btn) btn.focus();
+    say('Restored ' + label + '. Safe to spend is now ' + rs(calc().safe) + '.');
+  });
+  $('btn-undo-dismiss').addEventListener('click', function () {
+    hideUndo();
+    say('Delete kept. Undo is no longer available.');
   });
 
   /* ---------- backup ---------- */
