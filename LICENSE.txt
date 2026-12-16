@@ -1,0 +1,12 @@
+Copyright (c) 2026 Nova Inclusive. All rights reserved.
+
+This software and its source code are the property of Nova Inclusive. No
+permission is granted to copy, modify, merge, publish, distribute, sublicense
+or sell this software or any part of it, except as allowed by law or with the
+written permission of Nova Inclusive.
+
+The software is provided "as is", without warranty of any kind.
+
+The Inter typeface bundled with the app (inter-subset.woff2) is a third-party
+work used under the SIL Open Font License 1.1. Its licence text is in
+ofl-inter.txt and is shown inside the app under Settings, About, Licenses.
